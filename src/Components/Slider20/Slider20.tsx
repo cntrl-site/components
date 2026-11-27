@@ -11,7 +11,6 @@ type Slider20Item = {
   image: {
     assetId: string;
     name?: string;
-    objectFit?: 'cover' | 'contain';
   };
   imageCaption: any[];
 };
@@ -33,6 +32,7 @@ type Slider20Settings = {
   trigger?: Slider20Trigger;
   direction?: Slider20Direction;
   transition?: Slider20Transition;
+  transitionSpeed?: number;
   nav?: Slider20Nav;
   navSize?: Slider20NavSize;
   navUnit?: number;
@@ -63,6 +63,7 @@ type Slider20Settings = {
     fontVariant?: 'normal' | 'small-caps';
   };
   captionMarginTop?: number;
+  imageCorners?: number;
 };
 
 type Slider20Props = {
@@ -74,6 +75,7 @@ type Slider20Props = {
 } & CommonComponentProps;
 
 type Offset = { x: number; y: number };
+type TransitionLayer = { index: number; key: number };
 type Point = { x: number; y: number };
 type LocalAxes = { ex: Point; ey: Point; det: number };
 
@@ -91,9 +93,11 @@ type DragState = {
 };
 
 const TRANSITION_DURATION_MS = 500;
+const DEFAULT_TRANSITION_SPEED = 1;
 const TRANSITION_EASING = 'cubic-bezier(0.25, 1, 0.5, 1)';
 const TRANSITION_BACKGROUND_COLOR: string | null = null;
 const DOT_ANIMATION_MS = 300;
+const MAX_TRANSITION_LAYERS = 40;
 const DRAG_START_THRESHOLD_PX = 5;
 const DRAG_DISTANCE_RATIO = 0.15;
 const DRAG_FLICK_VELOCITY = 0.4;
@@ -195,23 +199,24 @@ function wrapIndex(index: number, count: number): number {
   return ((index % count) + count) % count;
 }
 
-function advanceTrackPosition(
-  prev: number,
-  step: 1 | -1,
-  count: number,
-  hasClones: boolean,
-): { position: number; hitBoundary: boolean } {
-  if (!hasClones) {
-    return { position: wrapIndex(prev + step, count), hitBoundary: false };
-  }
-  const next = prev + step;
-  if (next >= 0 && next <= count + 1) {
-    return { position: next, hitBoundary: false };
-  }
-  return {
-    position: step > 0 ? count + 1 : 0,
-    hitBoundary: true,
-  };
+// Slide mode renders the items three times; shifting the track by one copy is invisible.
+const TRACK_COPIES = 3;
+
+function getTrackTranslate(position: number, offsetPx: number, isHorizontal: boolean): string {
+  return isHorizontal
+    ? `translate3d(calc(${-position * 100}% + ${offsetPx}px), 0, 0)`
+    : `translate3d(0, calc(${-position * 100}% + ${offsetPx}px), 0)`;
+}
+
+// Shift (a multiple of count) that moves a position into the middle copy.
+function getMiddleCopyShift(position: number, count: number): number {
+  return (Math.floor(position / count) - 1) * count;
+}
+
+// Untransformed, unrounded size of one slide (offsetWidth rounds, the canvas zoom scales rects).
+function readSlideSizePx(element: HTMLElement, isHorizontal: boolean): number {
+  const style = window.getComputedStyle(element);
+  return parseFloat(isHorizontal ? style.width : style.height) || 0;
 }
 
 function readTrackTranslatePx(element: HTMLElement, isHorizontal: boolean): number {
@@ -253,7 +258,13 @@ function toLocalDelta(axes: LocalAxes, dx: number, dy: number): Point {
   };
 }
 
-function getCSS(P: string, isEditor?: boolean): string {
+// Speed 0..2 maps to 2000ms..125ms on a log scale; speed 1 keeps the base 500ms.
+function getTransitionDurationMs(speed: number): number {
+  const clamped = Math.min(Math.max(speed, 0), 2);
+  return Math.round(TRANSITION_DURATION_MS * Math.pow(4, 1 - clamped));
+}
+
+function getCSS(P: string, transitionDurationMs: number, isEditor?: boolean): string {
   return `
 .${P}-wrapper {
   position: relative;
@@ -314,6 +325,8 @@ function getCSS(P: string, isEditor?: boolean): string {
 }
 .${P}-list-fade {
   display: block;
+  /* Keeps the transition layers' z-index below the arrows, dots and click overlay. */
+  isolation: isolate;
 }
 .${P}-slide {
   position: relative;
@@ -326,11 +339,9 @@ function getCSS(P: string, isEditor?: boolean): string {
   top: 0;
   left: 0;
   opacity: 0;
-  transition: opacity ${TRANSITION_DURATION_MS}ms ${TRANSITION_EASING};
 }
-.${P}-list-fade .${P}-slide.${P}-is-active {
+.${P}-list-fade .${P}-slide.${P}-is-layer {
   opacity: 1;
-  z-index: 1;
 }
 .${P}-slider-item {
   width: 100%;
@@ -505,17 +516,18 @@ function getCSS(P: string, isEditor?: boolean): string {
   cursor: pointer;
   z-index: 2;
 }
-.${P}-contain {
-  object-fit: contain;
+.${P}-transition-fade .${P}-slide.${P}-is-layer .${P}-slider-image {
+  animation: ${P}-fade-in ${transitionDurationMs}ms ${TRANSITION_EASING};
 }
-.${P}-cover {
-  object-fit: cover;
+.${P}-transition-reveal .${P}-slide.${P}-is-layer .${P}-slider-image {
+  animation: ${P}-reveal-horizontal ${transitionDurationMs}ms ease;
 }
-.${P}-transition-reveal .${P}-slide.${P}-is-active .${P}-slider-image {
-  animation: ${P}-reveal-horizontal ${TRANSITION_DURATION_MS}ms ease;
+.${P}-transition-reveal-vertical .${P}-slide.${P}-is-layer .${P}-slider-image {
+  animation: ${P}-reveal-vertical ${transitionDurationMs}ms ease;
 }
-.${P}-transition-reveal-vertical .${P}-slide.${P}-is-active .${P}-slider-image {
-  animation: ${P}-reveal-vertical ${TRANSITION_DURATION_MS}ms ease;
+@keyframes ${P}-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 @keyframes ${P}-reveal-horizontal {
   from { clip-path: inset(0 100% 0 0); }
@@ -538,6 +550,8 @@ export function Slider20({ settings, content, isEditor, isPreviewMode, isEditMod
   const autoPlayIntervalS = trigger.value ?? DEFAULT_TRIGGER.value;
   const direction: Slider20Direction = settings?.direction ?? 'horizontal';
   const transition: Slider20Transition = settings?.transition ?? 'slide';
+  const transitionSpeed = typeof settings?.transitionSpeed === 'number' ? settings.transitionSpeed : DEFAULT_TRANSITION_SPEED;
+  const transitionDurationMs = getTransitionDurationMs(transitionSpeed);
   const nav: Slider20Nav = settings?.nav ?? 'classic';
   const navSize: Slider20NavSize = settings?.navSize ?? 'm';
   const navSizeValues = NAV_SIZES[navSize];
@@ -555,12 +569,21 @@ export function Slider20({ settings, content, isEditor, isPreviewMode, isEditMod
   const navBackgroundColor = settings?.navBackgroundColor ?? PAGINATION.colors.background;
   const linkColor = settings?.linkColor ?? IMAGE_CAPTION.linkColor;
   const captionMarginTop = typeof settings?.captionMarginTop === 'number' ? settings.captionMarginTop : 0;
+  const imageCorners = typeof settings?.imageCorners === 'number' ? settings.imageCorners : 0;
+  // Rounding the track (not each image) keeps the corners steady while slides move under it.
+  // isolation makes Safari clip the transformed list to the radius.
+  const trackRadiusStyle: React.CSSProperties | undefined = imageCorners > 0
+    ? { borderRadius: scalingValue(imageCorners, isEditor), isolation: 'isolate' }
+    : undefined;
   const isHorizontal = direction === 'horizontal';
   const isClickTrigger = triggerType === 'click';
   const isDragTrigger = triggerType === 'drag';
   const isAutoPlaying = triggerType === 'auto' && (!isEditor || Boolean(isPreviewMode));
   const pauseAutoOnHover = !isEditor;
   const isSlideTransition = transition === 'slide';
+  const isReveal = transition === 'reveal';
+  // Fade and reveal draw each new slide as a layer over the previous ones.
+  const isLayered = !isSlideTransition;
   const showClassicNav = nav === 'classic';
   const showControls = controlsShow !== 'never' && controlsMaxWidth > 0;
   const isControlsOnHover = controlsShow === 'on hover';
@@ -573,7 +596,36 @@ export function Slider20({ settings, content, isEditor, isPreviewMode, isEditMod
 
   const hasClones = isSlideTransition && count > 1;
   const [activeIndex, setActiveIndex] = useState(0);
-  const [trackPosition, setTrackPosition] = useState(hasClones ? 1 : 0);
+  // Layers stack bottom to top: each new slide fades or reveals over the ones still animating,
+  // which keep their own animation. The same slide can sit in the stack more than once.
+  const [transitionLayers, setTransitionLayers] = useState<TransitionLayer[]>([{ index: activeIndex, key: 0 }]);
+  const topLayer = transitionLayers[transitionLayers.length - 1];
+  if (isLayered && topLayer.index !== activeIndex) {
+    // Over the limit, drop the oldest layer still animating, never the fully shown bottom one.
+    const kept = transitionLayers.length >= MAX_TRANSITION_LAYERS
+      ? [transitionLayers[0], ...transitionLayers.slice(2)]
+      : transitionLayers;
+    setTransitionLayers([...kept, { index: activeIndex, key: topLayer.key + 1 }]);
+  }
+  const handleLayerEnd = (key: number) => {
+    // A fully shown layer covers everything under it, so those layers are dropped.
+    setTransitionLayers((layers) => {
+      const position = layers.findIndex((layer) => layer.key === key);
+      return position > 0 ? layers.slice(position) : layers;
+    });
+  };
+  const renderSlideItem = (item: Slider20Item | undefined) => item && (
+    <div className={`${P}-slider-item`}>
+      <div className={`${P}-img-wrapper`}>
+        <img
+          className={`${P}-slider-image`}
+          src={item.image.assetId} alt={item.image.name ?? ''}
+          draggable={false}
+        />
+      </div>
+    </div>
+  );
+  const [trackPosition, setTrackPosition] = useState(hasClones ? count : 0);
   const [isMoving, setIsMoving] = useState(false);
   const [skipTransition, setSkipTransition] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
@@ -583,8 +635,6 @@ export function Slider20({ settings, content, isEditor, isPreviewMode, isEditMod
   const isMovingRef = useRef(false);
   const trackPositionRef = useRef(trackPosition);
   trackPositionRef.current = trackPosition;
-  const pendingAnimatedPositionRef = useRef<number | null>(null);
-  const pendingStepsRef = useRef(0);
   const trackRef = useRef<HTMLDivElement | null>(null);
   const listRef = useRef<HTMLDivElement | null>(null);
   const dragRef = useRef<DragState | null>(null);
@@ -595,59 +645,56 @@ export function Slider20({ settings, content, isEditor, isPreviewMode, isEditMod
     setIsMoving(value);
   }, []);
 
+  // Where the track is on screen right now, mid-transition included, in slide units.
+  const readVisualPosition = useCallback((): number => {
+    const list = listRef.current;
+    const size = list ? readSlideSizePx(list, isHorizontal) : 0;
+    if (!list || size <= 0) return trackPositionRef.current;
+    // Rounded so a settled track reads as a whole position.
+    return Math.round((-readTrackTranslatePx(list, isHorizontal) / size) * 1000) / 1000;
+  }, [isHorizontal]);
+
+  // Moves the track to `target` from wherever it is now. When the visual position is outside
+  // the middle copy, it is first teleported by a whole copy (no visible change), so rapid
+  // navigation never runs off the rendered slides and never snaps mid-animation.
+  const moveTrack = useCallback((getTarget: (visual: number, shift: number) => number) => {
+    const visual = readVisualPosition();
+    const shift = getMiddleCopyShift(visual, count);
+    const target = getTarget(visual - shift, shift);
+    const list = listRef.current;
+    if (shift !== 0 && list) {
+      const transitionValue = list.style.transition;
+      list.style.transition = 'none';
+      list.style.transform = getTrackTranslate(visual - shift, 0, isHorizontal);
+      void list.offsetWidth;
+      list.style.transition = transitionValue && transitionValue !== 'none'
+        ? transitionValue
+        : `transform ${transitionDurationMs}ms ${TRANSITION_EASING}`;
+      list.style.transform = getTrackTranslate(target, 0, isHorizontal);
+    }
+    trackPositionRef.current = target;
+    setActiveIndex(wrapIndex(target, count));
+    setSkipTransition(false);
+    setTrackPosition(target);
+  }, [count, isHorizontal, readVisualPosition, transitionDurationMs]);
+
   const goBySteps = useCallback((steps: number) => {
     if (count < 2 || steps === 0) return;
-    const direction = steps > 0 ? 1 : -1;
-    const total = Math.abs(steps);
     setAnimateDots(true);
     setMoving(true);
     if (!isSlideTransition) {
       setActiveIndex((prev) => wrapIndex(prev + steps, count));
       return;
     }
-
-    let position = trackPositionRef.current;
-    const isOnClone = hasClones && (position === 0 || position === count + 1);
-    const cloneSnapPosition = isOnClone ? activeIndex + 1 : null;
-
-    if (isOnClone) {
-      position = activeIndex + 1;
-    }
-
-    let remaining = total;
-    while (remaining > 0) {
-      const result = advanceTrackPosition(position, direction, count, hasClones);
-      position = result.position;
-      remaining -= 1;
-      if (result.hitBoundary) {
-        pendingStepsRef.current = remaining * direction;
-        break;
-      }
-    }
-
-    const appliedSteps = total - remaining;
-    if (appliedSteps > 0) {
-      setActiveIndex((prev) => wrapIndex(prev + appliedSteps * direction, count));
-    }
-
-    trackPositionRef.current = position;
-
-    if (cloneSnapPosition !== null) {
-      trackPositionRef.current = cloneSnapPosition;
-      if (position === cloneSnapPosition) {
-        setSkipTransition(true);
-        setTrackPosition(position);
-        return;
-      }
-      pendingAnimatedPositionRef.current = position;
-      setSkipTransition(true);
-      setTrackPosition(cloneSnapPosition);
-      return;
-    }
-
-    setSkipTransition(false);
-    setTrackPosition(position);
-  }, [activeIndex, count, hasClones, isSlideTransition, setMoving]);
+    moveTrack((visual, shift) => {
+      // Continue from the previous target so quick clicks add up, but never get more than
+      // count - 1 slides away from what is on screen, which keeps the target inside the copies.
+      const previousTarget = trackPositionRef.current - shift;
+      const base = Math.abs(previousTarget - visual) < count ? previousTarget : Math.round(visual);
+      const maxDistance = count - 1;
+      return Math.min(Math.max(base + steps, Math.ceil(visual - maxDistance)), Math.floor(visual + maxDistance));
+    });
+  }, [count, isSlideTransition, moveTrack, setMoving]);
 
   const goBy = useCallback((step: 1 | -1) => {
     goBySteps(step);
@@ -659,58 +706,37 @@ export function Slider20({ settings, content, isEditor, isPreviewMode, isEditMod
     if (target === activeIndex && !isMovingRef.current) return;
     setAnimateDots(true);
     setMoving(true);
-    setActiveIndex(target);
-    if (isSlideTransition) {
-      const position = target + (hasClones ? 1 : 0);
-      pendingAnimatedPositionRef.current = null;
-      pendingStepsRef.current = 0;
-      trackPositionRef.current = position;
-      setSkipTransition(false);
-      setTrackPosition(position);
+    if (!isSlideTransition) {
+      setActiveIndex(target);
+      return;
     }
-  }, [activeIndex, count, hasClones, isSlideTransition, setMoving]);
+    moveTrack(() => count + target);
+  }, [activeIndex, count, isSlideTransition, moveTrack, setMoving]);
 
   useEffect(() => {
     if (!isMoving) return;
     const timeoutId = window.setTimeout(() => {
-      if (hasClones && (trackPosition === 0 || trackPosition === count + 1)) {
-        pendingAnimatedPositionRef.current = null;
-        setSkipTransition(true);
-        setTrackPosition(activeIndex + 1);
-        return;
-      }
       setMoving(false);
-    }, TRANSITION_DURATION_MS);
+      if (!hasClones) return;
+      const shift = getMiddleCopyShift(trackPosition, count);
+      if (shift === 0) return;
+      setSkipTransition(true);
+      setTrackPosition(trackPosition - shift);
+    }, transitionDurationMs);
     return () => window.clearTimeout(timeoutId);
-  }, [activeIndex, count, hasClones, isMoving, setMoving, trackPosition]);
+  }, [count, hasClones, isMoving, setMoving, trackPosition, transitionDurationMs]);
 
   useEffect(() => {
     if (!skipTransition) return;
     let innerId = 0;
     const outerId = requestAnimationFrame(() => {
-      innerId = requestAnimationFrame(() => {
-        const pendingPosition = pendingAnimatedPositionRef.current;
-        pendingAnimatedPositionRef.current = null;
-        const pendingSteps = pendingStepsRef.current;
-        pendingStepsRef.current = 0;
-        setSkipTransition(false);
-        if (pendingPosition !== null) {
-          trackPositionRef.current = pendingPosition;
-          setTrackPosition(pendingPosition);
-          return;
-        }
-        if (pendingSteps !== 0) {
-          goBySteps(pendingSteps);
-          return;
-        }
-        setMoving(false);
-      });
+      innerId = requestAnimationFrame(() => setSkipTransition(false));
     });
     return () => {
       cancelAnimationFrame(outerId);
       cancelAnimationFrame(innerId);
     };
-  }, [goBySteps, setMoving, skipTransition]);
+  }, [skipTransition]);
 
   const structureKey = `${hasClones}:${count}`;
   const prevStructureKeyRef = useRef(structureKey);
@@ -724,7 +750,7 @@ export function Slider20({ settings, content, isEditor, isPreviewMode, isEditMod
     setDragOffset(0);
     setActiveIndex(nextIndex);
     setSkipTransition(true);
-    setTrackPosition(nextIndex + (hasClones ? 1 : 0));
+    setTrackPosition(nextIndex + (hasClones ? count : 0));
   }, [activeIndex, count, hasClones, structureKey]);
 
   useEffect(() => {
@@ -803,31 +829,23 @@ export function Slider20({ settings, content, isEditor, isPreviewMode, isEditMod
     if (!isDragTrigger || count < 2 || !track) return;
     if (event.pointerType === 'mouse' && event.button !== 0) return;
 
-    pendingAnimatedPositionRef.current = null;
-    pendingStepsRef.current = 0;
-
     if (isMovingRef.current) {
       setMoving(false);
     }
 
+    // Freeze the track where it is on screen and drag from there.
     let baseOffset = 0;
     const list = listRef.current;
     if (isSlideTransition && list) {
-      const size = isHorizontal ? list.offsetWidth : list.offsetHeight;
+      const size = readSlideSizePx(list, isHorizontal);
       if (size > 0) {
-        const currentPx = readTrackTranslatePx(list, isHorizontal);
-        let syncedPosition = trackPositionRef.current;
-        const isOnClone = hasClones && (syncedPosition === 0 || syncedPosition === count + 1);
-
-        if (isOnClone) {
-          syncedPosition = activeIndex + 1;
-          trackPositionRef.current = syncedPosition;
-          setSkipTransition(true);
-          setTrackPosition(syncedPosition);
-          baseOffset = 0;
-        } else {
-          baseOffset = currentPx + syncedPosition * size;
-        }
+        const visual = readVisualPosition();
+        const middleVisual = hasClones ? visual - getMiddleCopyShift(visual, count) : visual;
+        const basePosition = Math.round(middleVisual);
+        baseOffset = (basePosition - middleVisual) * size;
+        trackPositionRef.current = basePosition;
+        setSkipTransition(true);
+        setTrackPosition(basePosition);
         setDragOffset(baseOffset);
       }
     }
@@ -893,19 +911,19 @@ export function Slider20({ settings, content, isEditor, isPreviewMode, isEditMod
     finishDrag(event);
   };
 
-  const trackTranslate = isHorizontal
-    ? `translate3d(calc(${-trackPosition * 100}% + ${dragOffset}px), 0, 0)`
-    : `translate3d(0, calc(${-trackPosition * 100}% + ${dragOffset}px), 0)`;
-  const slides = hasClones ? [items[count - 1], ...items, items[0]] : items;
+  const trackTranslate = getTrackTranslate(trackPosition, dragOffset, isHorizontal);
+  const slides = hasClones ? Array.from({ length: TRACK_COPIES }, () => items).flat() : items;
 
   return (
     <>
-      <style dangerouslySetInnerHTML={{ __html: getCSS(P, isEditor) }} />
+      <style dangerouslySetInnerHTML={{ __html: getCSS(P, transitionDurationMs, isEditor) }} />
       <div
         className={cn(`${P}-wrapper`, {
-          [`${P}-transition-reveal`]: transition === 'reveal',
-          [`${P}-transition-reveal-vertical`]: transition === 'reveal' && !isHorizontal,
+          [`${P}-transition-fade`]: transition === 'fade in',
+          [`${P}-transition-reveal`]: isReveal,
+          [`${P}-transition-reveal-vertical`]: isReveal && !isHorizontal,
         })}
+        data-active-index={activeIndex}
         onMouseEnter={() => setIsHovered(true)}
         onMouseLeave={() => setIsHovered(false)}
       >
@@ -921,6 +939,7 @@ export function Slider20({ settings, content, isEditor, isPreviewMode, isEditMod
             [`${P}-track-draggable`]: isDragTrigger,
             [`${P}-track-draggable-vertical`]: isDragTrigger && !isHorizontal,
           })}
+          style={trackRadiusStyle}
           onPointerDown={handlePointerDown}
           onPointerMove={handlePointerMove}
           onPointerUp={handlePointerUp}
@@ -943,38 +962,29 @@ export function Slider20({ settings, content, isEditor, isPreviewMode, isEditMod
                   transform: trackTranslate,
                   transition: isDragging || skipTransition
                     ? 'none'
-                    : `transform ${TRANSITION_DURATION_MS}ms ${TRANSITION_EASING}`,
+                    : `transform ${transitionDurationMs}ms ${TRANSITION_EASING}`,
                 }
               : undefined}
           >
             {slides.map((item, slideIndex) => {
-              const itemIndex = hasClones ? wrapIndex(slideIndex - 1, count) : slideIndex;
-              const isClone = hasClones && (slideIndex === 0 || slideIndex === count + 1);
-              const key = isClone
-                ? `clone-${slideIndex === 0 ? 'start' : 'end'}`
-                : `slide-${itemIndex}`;
+              const itemIndex = wrapIndex(slideIndex, count);
+              const key = `slide-${Math.floor(slideIndex / count)}-${itemIndex}`;
               return (
-                <div
-                  key={key}
-                  className={cn(`${P}-slide`, {
-                    [`${P}-is-active`]: !isSlideTransition && itemIndex === activeIndex,
-                  })}
-                >
-                  <div className={`${P}-slider-item`}>
-                    <div className={`${P}-img-wrapper`}>
-                      <img
-                        className={cn(`${P}-slider-image`, {
-                          [`${P}-contain`]: item.image.objectFit === 'contain',
-                          [`${P}-cover`]: item.image.objectFit === 'cover'
-                        })}
-                        src={item.image.assetId} alt={item.image.name ?? ''}
-                        draggable={false}
-                      />
-                    </div>
-                  </div>
+                <div key={key} className={`${P}-slide`}>
+                  {renderSlideItem(item)}
                 </div>
               );
             })}
+            {isLayered && transitionLayers.map((layer, layerPosition) => (
+              <div
+                key={`layer-${layer.key}`}
+                className={cn(`${P}-slide`, `${P}-is-layer`)}
+                style={{ zIndex: layerPosition + 1 }}
+                onAnimationEnd={() => handleLayerEnd(layer.key)}
+              >
+                {renderSlideItem(items[layer.index])}
+              </div>
+            ))}
           </div>
           {isClickTrigger && (
             <div
@@ -1146,7 +1156,7 @@ export function Slider20({ settings, content, isEditor, isPreviewMode, isEditMod
                   style={{
                     ...titleStyle,
                     width: TITLE_WIDTH_SETTINGS.sizing === 'auto' ? 'max-content' : scalingValue(TITLE_WIDTH_SETTINGS.width, isEditor),
-                    transitionDuration: `${Math.round(TRANSITION_DURATION_MS / 2)}ms`,
+                    transitionDuration: `${Math.round(transitionDurationMs / 2)}ms`,
                   }}
                 >
                   <div
