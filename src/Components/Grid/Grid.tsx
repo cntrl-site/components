@@ -1883,7 +1883,33 @@ function getGridMediaAspect(media: GridMedia): number | undefined {
   return media.width && media.height && media.width > 0 && media.height > 0 ? media.width / media.height : undefined;
 }
 
+function placeCustomGridRows(layout: CustomGridLayout, slots: CustomGridSlot[], heights: number[]) {
+  const groupSize = layout.blocks.length;
+  const verticalGap = getCustomGridVerticalGap(layout);
+  const rowTops = slots.slice(0, groupSize)
+    .map(slot => slot.top)
+    .sort((a, b) => a - b)
+    .filter((top, index, sorted) => index === 0 || top - sorted[index - 1] > EDGE_TOLERANCE);
+  const tops: number[] = [];
+  let top = 0;
+  let bottom = 0;
+  for (let start = 0; start < slots.length; start += groupSize) {
+    for (const rowTop of rowTops) {
+      const entries = Array.from({ length: Math.min(groupSize, slots.length - start) }, (_, index) => start + index)
+        .filter(entry => Math.abs(slots[entry].top - rowTop) <= EDGE_TOLERANCE);
+      if (entries.length === 0) continue;
+      entries.forEach((entry) => {
+        tops[entry] = top;
+      });
+      bottom = Math.max(...entries.map(entry => top + heights[entry]));
+      top = bottom + verticalGap;
+    }
+  }
+  return { tops, bottom };
+}
+
 function placeCustomGridEntries(layout: CustomGridLayout, slots: CustomGridSlot[], heights: number[]) {
+  if (layout.gridType === 'rows') return placeCustomGridRows(layout, slots, heights);
   const groupSize = layout.blocks.length;
   const verticalGap = getCustomGridVerticalGap(layout);
   const isMasonry = layout.masonry === 'on';
