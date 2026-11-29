@@ -2,7 +2,6 @@ import { Grid } from './Grid';
 import { GridComponent } from './GridComponent';
 import { ComponentSchemaV1, LayoutItem, SchemaDisplayRule, SchemaProperty } from '../../types/SchemaV1';
 
-// the settings that place Neptune entries, and the align of media a block sizes
 const droppedKeys = new Set(['gridLayout', 'verticalGap', 'alignEntries', 'entriesCount', 'align']);
 
 const neptuneSettings = GridComponent.schema.settings;
@@ -47,8 +46,18 @@ const generalPanelLayout: LayoutItem[] = [
   'type',
   { type: 'row', title: 'Grid', items: ['customGrid'] },
   { type: 'row', title: '', items: ['textBoxWidth', 'showText'] },
-  { type: 'row', title: '', items: ['textGrowth'] },
 ];
+
+const builderKeys = new Set(['imageDisplay', 'textGrowth']);
+
+function withoutBuilderKeys(layout: LayoutItem[]): LayoutItem[] {
+  return layout.flatMap((item): LayoutItem[] => {
+    if (typeof item === 'string') return builderKeys.has(item) ? [] : [item];
+    if (item.type !== 'row' && item.type !== 'group') return [item];
+    const items = withoutBuilderKeys(item.items);
+    return items.length > 0 ? [{ ...item, items }] : [];
+  });
+}
 
 const schema: ComponentSchemaV1 = {
   ...GridComponent.schema,
@@ -74,15 +83,15 @@ const schema: ComponentSchemaV1 = {
     ),
     displayRules: (neptuneSettings.displayRules ?? [])
       .filter(rule => !getRuleSettingKeys(rule).some(key => droppedKeys.has(key))),
-    layout: [
+    layout: withoutBuilderKeys([
       ...(neptuneSettings.layout ?? []).filter(item => typeof item !== 'string' || !droppedKeys.has(item)),
       'customGrid',
-      'textGrowth',
-    ],
+    ]),
   },
-  panels: GridComponent.schema.panels?.map(panel => (
-    panel.id === 'general' ? { ...panel, layout: generalPanelLayout } : panel
-  )),
+  panels: GridComponent.schema.panels?.map(panel => ({
+    ...panel,
+    layout: withoutBuilderKeys(panel.id === 'general' ? generalPanelLayout : panel.layout),
+  })),
 };
 
 export const CustomGridComponent = {

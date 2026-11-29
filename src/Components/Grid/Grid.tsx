@@ -1883,12 +1883,6 @@ function getGridMediaAspect(media: GridMedia): number | undefined {
   return media.width && media.height && media.width > 0 && media.height > 0 ? media.width / media.height : undefined;
 }
 
-/**
- * Where each entry stands, given the height it takes; the CMS grid builder places its blocks the same way.
- * A block keeps its drawn distance to the blocks above it in its group; a block with none above it starts at
- * its drawn top in the group, or, with masonry on, the vertical gap below whatever earlier group reaches
- * lowest in its columns.
- */
 function placeCustomGridEntries(layout: CustomGridLayout, slots: CustomGridSlot[], heights: number[]) {
   const groupSize = layout.blocks.length;
   const verticalGap = getCustomGridVerticalGap(layout);
@@ -2068,9 +2062,8 @@ export function Grid({ settings, content, isEditor, isPreviewMode, isEditMode, m
 
   const customLayout = customGrid && Array.isArray(customGrid.blocks) && customGrid.blocks.length > 0 ? customGrid : undefined;
   const resEntriesCount = customLayout || entriesCount === 0 ? Infinity : entriesCount;
-  const isTextOutside = !!customLayout && textGrowth === 'outside';
+  const isTextOutside = !!customLayout && (customLayout.textGrowth ?? textGrowth) === 'outside';
   const isAutoHeight = customLayout?.cellHeight === 'auto';
-  // entries stand where placeCustomGridEntries puts them rather than on grid rows
   const isPlacedLayout = isAutoHeight || customLayout?.masonry === 'on';
   const itemInnerRefs = useRef<(HTMLDivElement | null)[]>([]);
   const [customEntryHeights, setCustomEntryHeights] = useState<number[]>([]);
@@ -2094,7 +2087,7 @@ export function Grid({ settings, content, isEditor, isPreviewMode, isEditMode, m
   const size = gridLayout?.entryWidth ?? 0.2;
 
   const imageDisplaySettings = typeof imageDisplay === 'string' ? { display: imageDisplay } : imageDisplay;
-  const isCover = imageDisplaySettings?.display === 'cover';
+  const isCover = (customLayout?.mediaDisplay ?? imageDisplaySettings?.display) === 'cover';
   const ratioValue = imageDisplaySettings?.ratioValue ?? '1:1';
   const ratioReversed = imageDisplaySettings?.reversed ?? false;
   const [rW, rH] = ratioValue.split(':').map(Number);
@@ -2123,7 +2116,6 @@ export function Grid({ settings, content, isEditor, isPreviewMode, isEditMode, m
     width: entryWidth,
     ...(slot && isAutoHeight
       ? {
-          // an entry with no media keeps the drawn height, so it can still be seen and filled
           height: media?.isEmpty ? scalingValue(slot.height, isEditor) : 'auto',
           flexShrink: 0,
           overflow: 'hidden',
@@ -2216,7 +2208,6 @@ export function Grid({ settings, content, isEditor, isPreviewMode, isEditMode, m
     () => (customLayout ? cropContent.map((_, index) => getCustomGridSlot(customLayout, index)) : undefined),
     [customLayout, cropContent.length],
   );
-  // the aspect a single media keeps when the cell takes its height
   const entryMediaAspects = useMemo(
     () => entriesMedia.map(({ displayItems }) => (
       isAutoHeight && displayItems.length > 0 ? getGridMediaAspect(displayItems[0].displayMedia) : undefined
@@ -2227,7 +2218,6 @@ export function Grid({ settings, content, isEditor, isPreviewMode, isEditMode, m
     if (!customLayout || !customSlots || !isPlacedLayout) return undefined;
     const beat = customLayout.beat ?? 0;
     const heights = customSlots.map((slot, index) => {
-      // until the entries are measured, a media that tells its size gives the height it will take
       const aspects = entriesMedia[index].displayItems.map(({ displayMedia }) => getGridMediaAspect(displayMedia));
       const known = aspects.filter((aspect): aspect is number => aspect !== undefined);
       const estimate = isAutoHeight && known.length > 0 ? Math.max(...known.map(aspect => slot.width / aspect)) : slot.height;
@@ -2667,8 +2657,12 @@ type CustomGridLayout = {
   beat?: number;
   repeatHeight?: number;
   blocks: CustomGridBlock[];
+  gridType?: 'masonry' | 'stacked' | 'rows' | 'freeform';
   cellHeight?: 'manual' | 'auto';
   masonry?: 'off' | 'on';
+  rows?: number;
+  mediaDisplay?: 'fit' | 'cover';
+  textGrowth?: 'inside' | 'outside';
 };
 
 type GridSettings = {

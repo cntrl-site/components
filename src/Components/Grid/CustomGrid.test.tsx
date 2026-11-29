@@ -61,11 +61,13 @@ describe('CustomGridComponent schema', () => {
     expect(keys).toContain('customGrid');
   });
 
-  it('grows the text inside the blocks unless set outside, from the general panel', () => {
+  it('grows the text inside the blocks unless set outside, leaving text growth and media display to the grid builder', () => {
     expect(settings.properties.textGrowth.display).toEqual({ type: 'toggle-cycle', enum: ['inside', 'outside'] });
     expect(settings.defaults.textGrowth).toBe('inside');
-    const general = panels?.find(panel => panel.id === 'general');
-    expect(collectLayoutKeys(general?.layout ?? [])).toContain('textGrowth');
+    const keys = (panels ?? []).flatMap(panel => collectLayoutKeys(panel.layout));
+    expect(keys).not.toContain('textGrowth');
+    expect(keys).not.toContain('imageDisplay');
+    expect(keys).toContain('imageCorners');
   });
 
   it('has no rule left on the align', () => {
@@ -204,6 +206,13 @@ describe('Grid with a custom layout', () => {
     expect(media.style.height).toBe('30vw');
     expect(media.style.flexShrink).toBe('0');
     expect(first.querySelector('[class*="-item-title"]')?.textContent).toBe('a');
+  });
+
+  it('grows the text as the custom grid sets it over the component\'s setting', () => {
+    const { wrapper } = render(['a', 'b'].map(entry), { ...customGrid, textGrowth: 'outside' }, { textGrowth: 'inside' });
+    expect(wrapper.className).toContain('-text-outside');
+    const { wrapper: inside } = render(['a', 'b'].map(entry), { ...customGrid, textGrowth: 'inside' }, { textGrowth: 'outside' });
+    expect(inside.className).not.toContain('-text-outside');
   });
 
   it('ends an entry on the top of the block under it in its columns, or with its group, the text inside or outside', () => {
