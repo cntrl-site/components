@@ -75,7 +75,7 @@ type Slider20Props = {
 } & CommonComponentProps;
 
 type Offset = { x: number; y: number };
-type TransitionLayer = { index: number; key: number };
+type TransitionLayer = { index: number; key: number; isAnimated: boolean };
 type Point = { x: number; y: number };
 type LocalAxes = { ex: Point; ey: Point; det: number };
 
@@ -516,13 +516,13 @@ function getCSS(P: string, transitionDurationMs: number, isEditor?: boolean): st
   cursor: pointer;
   z-index: 2;
 }
-.${P}-transition-fade .${P}-slide.${P}-is-layer .${P}-slider-image {
+.${P}-transition-fade .${P}-slide.${P}-is-animated .${P}-slider-image {
   animation: ${P}-fade-in ${transitionDurationMs}ms ${TRANSITION_EASING};
 }
-.${P}-transition-reveal .${P}-slide.${P}-is-layer .${P}-slider-image {
+.${P}-transition-reveal .${P}-slide.${P}-is-animated .${P}-slider-image {
   animation: ${P}-reveal-horizontal ${transitionDurationMs}ms ease;
 }
-.${P}-transition-reveal-vertical .${P}-slide.${P}-is-layer .${P}-slider-image {
+.${P}-transition-reveal-vertical .${P}-slide.${P}-is-animated .${P}-slider-image {
   animation: ${P}-reveal-vertical ${transitionDurationMs}ms ease;
 }
 @keyframes ${P}-fade-in {
@@ -598,14 +598,17 @@ export function Slider20({ settings, content, isEditor, isPreviewMode, isEditMod
   const [activeIndex, setActiveIndex] = useState(0);
   // Layers stack bottom to top: each new slide fades or reveals over the ones still animating,
   // which keep their own animation. The same slide can sit in the stack more than once.
-  const [transitionLayers, setTransitionLayers] = useState<TransitionLayer[]>([{ index: activeIndex, key: 0 }]);
+  // The first slide is shown as is on load, without a transition.
+  const [transitionLayers, setTransitionLayers] = useState<TransitionLayer[]>([
+    { index: activeIndex, key: 0, isAnimated: false },
+  ]);
   const topLayer = transitionLayers[transitionLayers.length - 1];
   if (isLayered && topLayer.index !== activeIndex) {
     // Over the limit, drop the oldest layer still animating, never the fully shown bottom one.
     const kept = transitionLayers.length >= MAX_TRANSITION_LAYERS
       ? [transitionLayers[0], ...transitionLayers.slice(2)]
       : transitionLayers;
-    setTransitionLayers([...kept, { index: activeIndex, key: topLayer.key + 1 }]);
+    setTransitionLayers([...kept, { index: activeIndex, key: topLayer.key + 1, isAnimated: true }]);
   }
   const handleLayerEnd = (key: number) => {
     // A fully shown layer covers everything under it, so those layers are dropped.
@@ -640,9 +643,41 @@ export function Slider20({ settings, content, isEditor, isPreviewMode, isEditMod
   const dragRef = useRef<DragState | null>(null);
   const activePointerIdRef = useRef<number | null>(null);
 
+  const activeIndexRef = useRef(activeIndex);
+  activeIndexRef.current = activeIndex;
+  const revealTargetRef = useRef(activeIndex);
+  const revealTimerRef = useRef<number | null>(null);
+
   const setMoving = useCallback((value: boolean) => {
     isMovingRef.current = value;
     setIsMoving(value);
+  }, []);
+
+  // Reveal starts a new layer at most every half transition, so quick clicks never run more
+  // than two reveals at once, evenly spaced. Clicks in between only move the pending target,
+  // which is shown when the next slot opens.
+  const changeLayeredIndex = useCallback((getTarget: (current: number) => number) => {
+    if (!isReveal) {
+      setActiveIndex((prev) => wrapIndex(getTarget(prev), count));
+      return;
+    }
+    const isWaiting = revealTimerRef.current !== null;
+    const base = isWaiting ? revealTargetRef.current : activeIndexRef.current;
+    revealTargetRef.current = wrapIndex(getTarget(base), count);
+    if (isWaiting) return;
+    const startReveal = (index: number) => {
+      activeIndexRef.current = index;
+      setActiveIndex(index);
+      revealTimerRef.current = window.setTimeout(() => {
+        revealTimerRef.current = null;
+        if (revealTargetRef.current !== activeIndexRef.current) startReveal(revealTargetRef.current);
+      }, transitionDurationMs / 2);
+    };
+    startReveal(revealTargetRef.current);
+  }, [count, isReveal, transitionDurationMs]);
+
+  useEffect(() => () => {
+    if (revealTimerRef.current !== null) window.clearTimeout(revealTimerRef.current);
   }, []);
 
   // Where the track is on screen right now, mid-transition included, in slide units.
@@ -683,7 +718,7 @@ export function Slider20({ settings, content, isEditor, isPreviewMode, isEditMod
     setAnimateDots(true);
     setMoving(true);
     if (!isSlideTransition) {
-      setActiveIndex((prev) => wrapIndex(prev + steps, count));
+      changeLayeredIndex((current) => current + steps);
       return;
     }
     moveTrack((visual, shift) => {
@@ -694,9 +729,9 @@ export function Slider20({ settings, content, isEditor, isPreviewMode, isEditMod
       const maxDistance = count - 1;
       return Math.min(Math.max(base + steps, Math.ceil(visual - maxDistance)), Math.floor(visual + maxDistance));
     });
-  }, [count, isSlideTransition, moveTrack, setMoving]);
+  }, [changeLayeredIndex, count, isSlideTransition, moveTrack, setMoving]);
 
-  const goBy = useCallback((step: 1 | -1) => {
+  const goBy =useCallback((step: 1 | -1) => {
     goBySteps(step);
   }, [goBySteps]);
 
@@ -707,11 +742,11 @@ export function Slider20({ settings, content, isEditor, isPreviewMode, isEditMod
     setAnimateDots(true);
     setMoving(true);
     if (!isSlideTransition) {
-      setActiveIndex(target);
+      changeLayeredIndex(() => target);
       return;
     }
     moveTrack(() => count + target);
-  }, [activeIndex, count, isSlideTransition, moveTrack, setMoving]);
+  }, [activeIndex, changeLayeredIndex, count, isSlideTransition, moveTrack, setMoving]);
 
   useEffect(() => {
     if (!isMoving) return;
@@ -978,7 +1013,7 @@ export function Slider20({ settings, content, isEditor, isPreviewMode, isEditMod
             {isLayered && transitionLayers.map((layer, layerPosition) => (
               <div
                 key={`layer-${layer.key}`}
-                className={cn(`${P}-slide`, `${P}-is-layer`)}
+                className={cn(`${P}-slide`, `${P}-is-layer`, { [`${P}-is-animated`]: layer.isAnimated })}
                 style={{ zIndex: layerPosition + 1 }}
                 onAnimationEnd={() => handleLayerEnd(layer.key)}
               >
