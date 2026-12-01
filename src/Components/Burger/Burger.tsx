@@ -243,12 +243,12 @@ function resolvePagePath(page: string, pages?: BurgerPageRef[]): string {
   const match = page ? pages?.find((item) => item.id === page) : getDefaultPage(pages);
   if (!page && !match) return '';
   if (match) {
-    return match.slug === '' ? '/' : withTrailingSlash(`/${match.slug}`);
+    return match.slug === '' ? '/' : `/${match.slug}`;
   }
   if (page.startsWith('/') || page.startsWith('#') || /^[a-z][a-z\d+\-.]*:/i.test(page)) {
-    return withTrailingSlash(page);
+    return page;
   }
-  return pages ? withTrailingSlash(`/${page}`) : page;
+  return pages ? `/${page}` : page;
 }
 
 function isBlankTarget(target?: string): boolean {
@@ -321,7 +321,7 @@ function resolveBurgerLink(item: BurgerLink, pages?: BurgerPageRef[]): {
   const page = resolvePagePath(dest.value, pages);
   const anchor = (dest.anchor ?? '').replace(/^#/, '');
   const href = anchor ? (page ? `${page}#${anchor}` : `#${anchor}`) : page;
-  return { label, href, target: dest.target };
+  return { label, href: withTrailingSlash(href), target: dest.target };
 }
 
 const BURGER_ICON_VIEWBOX = 24;
