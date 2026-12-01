@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent, type PointerEvent, type ReactNode } from 'react';
 import { CommonComponentProps } from '../props';
-import { buildColorVars, scalingValue, useScopedStyles } from '../utils';
+import { buildColorVars, scalingValue, useScopedStyles, withTrailingSlash } from '../utils';
 import { useLightboxScrollLock } from '../utils/useLightboxScrollLock';
 import { omitTextColors, textStylesToCss, type TextStyles } from '../utils/textStylesToCss';
 import { isInlineMaskUrl, loadSvgMaskUrl } from '../helpers/SvgImage/loadSvgMaskUrl';
@@ -243,12 +243,12 @@ function resolvePagePath(page: string, pages?: BurgerPageRef[]): string {
   const match = page ? pages?.find((item) => item.id === page) : getDefaultPage(pages);
   if (!page && !match) return '';
   if (match) {
-    return match.slug === '' ? '/' : `/${match.slug}`;
+    return match.slug === '' ? '/' : withTrailingSlash(`/${match.slug}`);
   }
   if (page.startsWith('/') || page.startsWith('#') || /^[a-z][a-z\d+\-.]*:/i.test(page)) {
-    return page;
+    return withTrailingSlash(page);
   }
-  return pages ? `/${page}` : page;
+  return pages ? withTrailingSlash(`/${page}`) : page;
 }
 
 function isBlankTarget(target?: string): boolean {
@@ -292,7 +292,7 @@ function getBurgerDest(item: BurgerLink): {
 
 function normalizeLogoHref(value: string): string {
   if (/^[a-z][a-z\d+\-.]*:/i.test(value) || value.startsWith('/') || value.startsWith('#')) {
-    return value;
+    return withTrailingSlash(value);
   }
   return `https://${value}`;
 }
@@ -307,7 +307,7 @@ function resolveBurgerLink(item: BurgerLink, pages?: BurgerPageRef[]): {
   const dest = getBurgerDest(item);
 
   if (dest.type === 'url') {
-    return { label, href: dest.value, target: dest.target, download: dest.download };
+    return { label, href: withTrailingSlash(dest.value), target: dest.target, download: dest.download };
   }
   if (dest.type === 'file') {
     // only the editor sees a file by its id, and downloads it through onLinkNavigate, right on the click
