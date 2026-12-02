@@ -43,6 +43,21 @@ const schema: ComponentSchemaV1 = {
         title: 'Transition',
         display: { type: 'toggle-cycle', enum: ['slide', 'fade in', 'reveal'] },
       },
+      imageCorners: {
+        type: 'number',
+        scope: 'layout',
+        title: 'Round corners',
+        min: 0,
+        display: { type: 'numeric-input' },
+      },
+      transitionSpeed: {
+        type: 'number',
+        scope: 'common',
+        title: 'Speed',
+        display: { type: 'speed-control' },
+        min: 0,
+        max: 2,
+      },
       nav: {
         type: 'string',
         scope: 'common',
@@ -210,8 +225,8 @@ const schema: ComponentSchemaV1 = {
       },
       direction: 'horizontal',
       transition: 'slide',
+      transitionSpeed: 1,
       nav: 'classic',
-      
       controls: null,
       show: 'always',
       controlsColor: '#000000',
@@ -244,6 +259,7 @@ const schema: ComponentSchemaV1 = {
         titleLineHeight: 16 / 1440,
         navSize: 'm',
         navUnit: 1 / 1440,
+        imageCorners: 0,
       },
       t: {
         controlsMaxWidth: 30 / 768,
@@ -254,6 +270,7 @@ const schema: ComponentSchemaV1 = {
         titleLineHeight: 16 / 768,
         navSize: 'm',
         navUnit: 1 / 768,
+        imageCorners: 0,
       },
       m: {
         controlsMaxWidth: 30 / 375,
@@ -264,6 +281,7 @@ const schema: ComponentSchemaV1 = {
         titleLineHeight: 16 / 375,
         navSize: 'm',
         navUnit: 1 / 375,
+        imageCorners: 0,
       },
     },
     displayRules: [
@@ -297,6 +315,8 @@ const schema: ComponentSchemaV1 = {
       'trigger',
       'direction',
       'transition',
+      'transitionSpeed',
+      'imageCorners',
       'nav',
       'navSize',
       'controls',
@@ -320,8 +340,9 @@ const schema: ComponentSchemaV1 = {
       layout: [
         '__componentName__',
         { type: 'row', title: '', items: ['trigger', 'direction'] },
-        { type: 'row', title: '', items: ['transition', 'nav'] },
-        { type: 'row', title: '', items: ['navSize'] },
+        { type: 'row', title: '', items: ['transition', 'transitionSpeed'] },
+        { type: 'row', title: '', items: ['nav', 'navSize'] },
+        { type: 'row', title: 'Image', items: ['imageCorners'] },
         {
           type: 'group',
           title: 'Controls',
@@ -380,11 +401,11 @@ const schema: ComponentSchemaV1 = {
           contentKey: 'gallery',
           display: {
             type: 'media-input',
+            isObjectFitEditable: false,
           },
           properties: {
             assetId: { type: 'string' },
             name: { type: 'string' },
-            objectFit: { type: 'string', enum: ['cover', 'contain'] },
           },
           required: ['assetId', 'name'],
         },
@@ -400,7 +421,6 @@ const schema: ComponentSchemaV1 = {
     default: [
       {
         image: {
-          objectFit: 'cover',
           assetId: '01M3QM74XESYN1HRYH9VRTZ5CK',
         },
         imageCaption: [
@@ -409,7 +429,6 @@ const schema: ComponentSchemaV1 = {
       },
       {
         image: {
-          objectFit: 'cover',
           assetId: '01M3QM74XERA3G7J0J00XVKEXX',
         },
         imageCaption: [
@@ -418,7 +437,6 @@ const schema: ComponentSchemaV1 = {
       },
       {
         image: {
-          objectFit: 'cover',
           assetId: '01M3QM74XEE2101QD8PM6E4JSA',
         },
         imageCaption: [
@@ -427,7 +445,6 @@ const schema: ComponentSchemaV1 = {
       },
       {
         image: {
-          objectFit: 'cover',
           assetId: '01M3QM74XEVZ9F59FC7M9BA63Q',
         },
         imageCaption: [
@@ -436,7 +453,6 @@ const schema: ComponentSchemaV1 = {
       },
       {
         image: {
-          objectFit: 'cover',
           assetId: '01M3QM74XEGBJMJ7Q63KMZY6NA',
         },
         imageCaption: [
