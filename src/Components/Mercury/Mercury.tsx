@@ -1434,7 +1434,8 @@ function GalleryMediaItem({
     <EmbedMediaFrame
       {...mediaProps}
       media={media}
-      fit={isCover ? 'cover' : 'contain'}
+      // the box takes the video's aspect unless cropped, so cover places the player alike and cuts the bars of a 4:3 YouTube thumbnail
+      fit="cover"
       silentLoop={hasLightbox}
     />
   ) : isVideoMedia(media) ? (
