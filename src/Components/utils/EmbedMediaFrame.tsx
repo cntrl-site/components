@@ -21,13 +21,13 @@ export interface EmbedMediaFrameProps extends Omit<HTMLAttributes<HTMLDivElement
    */
   startsAtOnce?: boolean;
   /**
-   * Played as a silent loop whatever the media says, the click left to the box: a cell that opens a lightbox
-   * shows the video there as it was set to play.
+   * Played as a silent loop when the media plays by itself or on a hover, the click left to the box: a cell
+   * that opens a lightbox shows the video there as it was set to play, and one started by a click only there.
    */
   silentLoop?: boolean;
 }
 
-const SILENT_LOOP = { play: 'auto', controls: false, loop: true, muted: true } as const;
+const SILENT_LOOP = { controls: false, loop: true, muted: true } as const;
 
 type Size = { width: number; height: number };
 type Rect = Size & { left: number; top: number };
@@ -72,7 +72,7 @@ export const EmbedMediaFrame: FC<EmbedMediaFrameProps> = ({
   const provider = getEmbedProvider(media);
   const playback = getEmbedPlayback(media);
   const trigger = startsAtOnce ? 'auto' : playback.play;
-  const ownsClick = !startsAtOnce && (playback.controls || playback.play === 'on-click');
+  const ownsClick = !startsAtOnce && !silentLoop && (playback.controls || playback.play === 'on-click');
 
   useEffect(() => {
     const element = boxRef.current;
