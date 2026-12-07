@@ -2,6 +2,7 @@ import type React from 'react';
 import { BAND_SLACK, spansForBand, subtractSpan } from './rings';
 import type { Align, Ring, RichBlock, RichLeaf, RichLink, RichNode, Span } from './Pretext';
 import { normalizeFontFamilyCssValue } from '../utils/textStylesToCss';
+import { withTrailingSlash } from '../utils/withTrailingSlash';
 
 const MAX_LINES = 4000;
 const SAFE_HREF_PROTOCOL = /^(?:https?:|mailto:|tel:)/i;
@@ -22,7 +23,7 @@ export function sanitizeHref(href?: string): string | undefined {
   if (!href) return undefined;
   const cleaned = href.replace(/\s+/g, '');
   if (/^[a-z][a-z0-9+.-]*:/i.test(cleaned) && !SAFE_HREF_PROTOCOL.test(cleaned)) return undefined;
-  return cleaned;
+  return withTrailingSlash(cleaned);
 }
 
 export function tokenize(blocks: RichBlock[]): Token[] {
