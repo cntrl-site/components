@@ -1,5 +1,5 @@
 import { Grid } from './Grid';
-import { ComponentSchemaV1 } from '../../types/SchemaV1';
+import { ComponentSchemaV1, LayoutItem } from '../../types/SchemaV1';
 
 const defaultCloseIconUrl = '01M3SBP3P8CMVMM1ZZ0QVD2PPF';
 
@@ -46,6 +46,15 @@ const paletteBookmarkItems = [
   'closeIconColor',
   'closeIconHoverColor',
 ] as const;
+
+export const gridTextSettingsGroup: LayoutItem = {
+  type: 'group',
+  title: 'Text',
+  items: [
+    { type: 'row', items: ['textAlign', 'textBoxWidth'] },
+    { type: 'row', items: ['showText'] },
+  ],
+};
 
 const schema: ComponentSchemaV1 = {
   type: 'object',
@@ -298,7 +307,13 @@ const schema: ComponentSchemaV1 = {
         scope: 'layout',
         title: '',
         display: { type: 'radio-group' },
-        enum: ['a', 'b', 'c', 'd', 'e', 'f'],
+        enum: ['a', 'b'],
+      },
+      textAlign: {
+        type: 'string',
+        scope: 'layout',
+        title: 'Align',
+        display: { type: 'toggle-cycle', enum: ['left', 'center', 'right'] },
       },
       gridLayout: {
         type: 'grid-layout',
@@ -334,7 +349,7 @@ const schema: ComponentSchemaV1 = {
       textBoxWidth: {
         type: 'number',
         scope: 'layout',
-        title: 'Text Width (%)',
+        title: 'Width (%)',
         display: { type: 'percentage-input' },
         min: 0,
       },
@@ -349,7 +364,7 @@ const schema: ComponentSchemaV1 = {
       showText: {
         type: 'boolean',
         scope: 'common',
-        title: 'Show text',
+        title: 'Show',
         display: { type: 'toggle-cycle', enum: ['always', 'on hover'] },
       },
       alignEntries: {
@@ -704,6 +719,7 @@ const schema: ComponentSchemaV1 = {
     layoutDefaults: {
       m: {
         type: 'b',
+        textAlign: 'center',
         gridLayout: {
           entryWidth: 0.8,
           horizontalGap: 0.0533,
@@ -733,6 +749,7 @@ const schema: ComponentSchemaV1 = {
       },
       t: {
         type: 'b',
+        textAlign: 'center',
         gridLayout: {
           entryWidth: 0.1041,
           horizontalGap: 0.26041,
@@ -763,6 +780,7 @@ const schema: ComponentSchemaV1 = {
       },
       d: {
         type: 'b',
+        textAlign: 'center',
         gridLayout: {
           entryWidth: 0.0833,
           horizontalGap: 0.25,
@@ -827,6 +845,7 @@ const schema: ComponentSchemaV1 = {
       'name',
       'type',
       'gridLayout',
+      'textAlign',
       'textBoxWidth',
       'verticalGap',
       'showText',
@@ -866,13 +885,9 @@ const schema: ComponentSchemaV1 = {
             {type: 'group', title: '', items: ['gridLayout']},
           ],
         },
-        {
-          type: 'row',
-          title: '',
-          items: ['textBoxWidth', 'verticalGap']
-        },
-        {type: 'row', title: '', items: ['entriesCount', 'showText']},
+        {type: 'row', title: '', items: ['verticalGap', 'entriesCount']},
         {type: 'row', title: '', items: ['alignEntries', 'align']},
+        gridTextSettingsGroup,
       ],
     },
     {

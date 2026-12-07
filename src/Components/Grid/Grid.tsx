@@ -268,48 +268,32 @@ function getCSS(P: string): string {
     filter: grayscale(1);
   }
 }
-.${P}-type-a .${P}-item-inner,
-.${P}-type-a .${P}-item-inner-hidden,
-.${P}-type-d .${P}-item-inner,
-.${P}-type-d .${P}-item-inner-hidden {
+.${P}-text-align-left .${P}-item-inner,
+.${P}-text-align-left .${P}-item-inner-hidden {
   align-items: flex-start;
 }
-.${P}-type-b .${P}-item-inner,
-.${P}-type-b .${P}-item-inner-hidden,
-.${P}-type-e .${P}-item-inner,
-.${P}-type-e .${P}-item-inner-hidden {
+.${P}-text-align-center .${P}-item-inner,
+.${P}-text-align-center .${P}-item-inner-hidden {
   align-items: center;
 }
-.${P}-type-c .${P}-item-inner,
-.${P}-type-c .${P}-item-inner-hidden,
-.${P}-type-f .${P}-item-inner,
-.${P}-type-f .${P}-item-inner-hidden {
+.${P}-text-align-right .${P}-item-inner,
+.${P}-text-align-right .${P}-item-inner-hidden {
   align-items: flex-end;
 }
-.${P}-type-a .${P}-item-image-link,
-.${P}-type-b .${P}-item-image-link,
-.${P}-type-c .${P}-item-image-link,
-.${P}-type-d .${P}-item-image-link,
-.${P}-type-e .${P}-item-image-link,
-.${P}-type-f .${P}-item-image-link {
+.${P}-text-top .${P}-item-image-link,
+.${P}-text-bottom .${P}-item-image-link {
   align-items: center;
 }
-.${P}-type-a .${P}-item-title,
-.${P}-type-a .${P}-item-subtitle,
-.${P}-type-d .${P}-item-title,
-.${P}-type-d .${P}-item-subtitle {
+.${P}-text-align-left .${P}-item-title,
+.${P}-text-align-left .${P}-item-subtitle {
   text-align: left;
 }
-.${P}-type-b .${P}-item-title,
-.${P}-type-b .${P}-item-subtitle,
-.${P}-type-e .${P}-item-title,
-.${P}-type-e .${P}-item-subtitle {
+.${P}-text-align-center .${P}-item-title,
+.${P}-text-align-center .${P}-item-subtitle {
   text-align: center;
 }
-.${P}-type-c .${P}-item-title,
-.${P}-type-c .${P}-item-subtitle,
-.${P}-type-f .${P}-item-title,
-.${P}-type-f .${P}-item-subtitle {
+.${P}-text-align-right .${P}-item-title,
+.${P}-text-align-right .${P}-item-subtitle {
   text-align: right;
 }
 .${P}-item-text-block {
@@ -319,25 +303,22 @@ function getCSS(P: string): string {
   width: 100%;
   flex-shrink: 0;
 }
-.${P}-type-d .${P}-item-text-block {
+.${P}-text-top.${P}-text-align-left .${P}-item-text-block {
   align-items: flex-start;
 }
-.${P}-type-e .${P}-item-text-block {
+.${P}-text-top.${P}-text-align-center .${P}-item-text-block {
   align-items: center;
 }
-.${P}-type-f .${P}-item-text-block {
+.${P}-text-top.${P}-text-align-right .${P}-item-text-block {
   align-items: flex-end;
 }
-.${P}-type-a .${P}-item-text-link,
-.${P}-type-d .${P}-item-text-link {
+.${P}-text-align-left .${P}-item-text-link {
   align-items: flex-start;
 }
-.${P}-type-b .${P}-item-text-link,
-.${P}-type-e .${P}-item-text-link {
+.${P}-text-align-center .${P}-item-text-link {
   align-items: center;
 }
-.${P}-type-c .${P}-item-text-link,
-.${P}-type-f .${P}-item-text-link {
+.${P}-text-align-right .${P}-item-text-link {
   align-items: flex-end;
 }
 .${P}-image-align-top .${P}-item-image-wrapper:not(.${P}-item-image-wrapper-fit-slider) {
@@ -383,22 +364,16 @@ function getCSS(P: string): string {
   width: 100%;
   min-height: 100%;
 }
-.${P}-type-a.${P}-align-entries .${P}-item-title-row,
-.${P}-type-a.${P}-align-entries .${P}-item-subtitle-row,
-.${P}-type-d.${P}-align-entries .${P}-item-title-row,
-.${P}-type-d.${P}-align-entries .${P}-item-subtitle-row {
+.${P}-text-align-left.${P}-align-entries .${P}-item-title-row,
+.${P}-text-align-left.${P}-align-entries .${P}-item-subtitle-row {
   align-items: flex-start;
 }
-.${P}-type-b.${P}-align-entries .${P}-item-title-row,
-.${P}-type-b.${P}-align-entries .${P}-item-subtitle-row,
-.${P}-type-e.${P}-align-entries .${P}-item-title-row,
-.${P}-type-e.${P}-align-entries .${P}-item-subtitle-row {
+.${P}-text-align-center.${P}-align-entries .${P}-item-title-row,
+.${P}-text-align-center.${P}-align-entries .${P}-item-subtitle-row {
   align-items: center;
 }
-.${P}-type-c.${P}-align-entries .${P}-item-title-row,
-.${P}-type-c.${P}-align-entries .${P}-item-subtitle-row,
-.${P}-type-f.${P}-align-entries .${P}-item-title-row,
-.${P}-type-f.${P}-align-entries .${P}-item-subtitle-row {
+.${P}-text-align-right.${P}-align-entries .${P}-item-title-row,
+.${P}-text-align-right.${P}-align-entries .${P}-item-subtitle-row {
   align-items: flex-end;
 }
 .${P}-align-entries .${P}-item-image-link {
@@ -1939,10 +1914,31 @@ function placeCustomGridEntries(layout: CustomGridLayout, slots: CustomGridSlot[
   return { tops, bottom: getBottom(placed) };
 }
 
+type GridTextPosition = 'a' | 'b';
+type GridTextAlign = 'left' | 'center' | 'right';
+type LegacyGridType = 'c' | 'd' | 'e' | 'f';
+type GridTextLayout = { position: GridTextPosition; align: GridTextAlign };
+
+const LEGACY_TEXT_LAYOUTS: Record<GridTextPosition | LegacyGridType, GridTextLayout> = {
+  a: { position: 'b', align: 'left' },
+  b: { position: 'b', align: 'center' },
+  c: { position: 'b', align: 'right' },
+  d: { position: 'a', align: 'left' },
+  e: { position: 'a', align: 'center' },
+  f: { position: 'a', align: 'right' },
+};
+
+function resolveTextLayout(type: GridTextPosition | LegacyGridType, textAlign?: GridTextAlign): GridTextLayout {
+  if (!textAlign) return LEGACY_TEXT_LAYOUTS[type] ?? LEGACY_TEXT_LAYOUTS.a;
+  const isTop = type === 'a' || type === 'd' || type === 'e' || type === 'f';
+  return { position: isTop ? 'a' : 'b', align: textAlign };
+}
+
 export function Grid({ settings, content, isEditor, isPreviewMode, isEditMode, metadata, activeEvent, layoutId, portalId }: GridProps) {
   const { prefix: P } = useScopedStyles();
   const {
     type = 'a',
+    textAlign,
     gridLayout,
     customGrid,
     textBoxWidth = 100,
@@ -2158,7 +2154,8 @@ export function Grid({ settings, content, isEditor, isPreviewMode, isEditMode, m
   });
 
   const imageWrapperClassName = `${P}-item-image-wrapper${isFitSlider ? ` ${P}-item-image-wrapper-fit-slider` : ''}`.trim();
-  const isTextBeforeImage = type === 'd' || type === 'e' || type === 'f';
+  const { position: textPosition, align: textAlignment } = resolveTextLayout(type, textAlign);
+  const isTextBeforeImage = textPosition === 'a';
   const shouldAlignEntries = !customLayout && alignEntries === 'on';
 
   const imageRadiusStyle = imageBorderRadius
@@ -2321,7 +2318,7 @@ export function Grid({ settings, content, isEditor, isPreviewMode, isEditMode, m
       <div style={colorVars}>
         <div
           ref={containerRef}
-          className={`${P}-wrapper ${P}-type-${type}${shouldAlignEntries ? ` ${P}-align-entries` : ''}${customLayout ? ` ${P}-custom-layout` : ''}${isTextOutside ? ` ${P}-text-outside` : ''}${isAutoHeight ? ` ${P}-auto-height` : ''} ${P}-image-align-${customLayout ? 'top' : align} ${wrapperStateClasses}`.trim()}
+          className={`${P}-wrapper ${P}-text-${isTextBeforeImage ? 'top' : 'bottom'} ${P}-text-align-${textAlignment}${shouldAlignEntries ? ` ${P}-align-entries` : ''}${customLayout ? ` ${P}-custom-layout` : ''}${isTextOutside ? ` ${P}-text-outside` : ''}${isAutoHeight ? ` ${P}-auto-height` : ''} ${P}-image-align-${customLayout ? 'top' : align} ${wrapperStateClasses}`.trim()}
           style={wrapperLayoutStyle}>
           {cropContent.map((item: any, index: number) => {
             const hasTitle = hasText(item.title);
@@ -2683,7 +2680,7 @@ type CustomGridLayout = {
   beat?: number;
   repeatHeight?: number;
   blocks: CustomGridBlock[];
-  gridType?: 'masonry' | 'stacked' | 'rows' | 'freeform';
+  gridType?: 'masonry' | 'rows' | 'custom';
   cellHeight?: 'manual' | 'auto';
   masonry?: 'off' | 'on';
   rows?: number;
@@ -2692,7 +2689,8 @@ type CustomGridLayout = {
 };
 
 type GridSettings = {
-  type: 'a' | 'b' | 'c' | 'd' | 'e' | 'f';
+  type: GridTextPosition | LegacyGridType;
+  textAlign?: GridTextAlign;
   gridLayout?: GridLayoutConfig;
   customGrid?: CustomGridLayout;
   textBoxWidth: number;

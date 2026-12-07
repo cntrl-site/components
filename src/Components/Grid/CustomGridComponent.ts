@@ -1,5 +1,5 @@
 import { Grid } from './Grid';
-import { GridComponent } from './GridComponent';
+import { GridComponent, gridTextSettingsGroup } from './GridComponent';
 import { ComponentSchemaV1, LayoutItem, SchemaDisplayRule, SchemaProperty } from '../../types/SchemaV1';
 
 const droppedKeys = new Set(['gridLayout', 'verticalGap', 'alignEntries', 'entriesCount', 'align']);
@@ -27,12 +27,7 @@ const imageDisplay: SchemaProperty = {
   display: { type: 'toggle-cycle', enum: ['fit', 'cover'] },
 };
 
-const customGrid: SchemaProperty = {
-  type: 'object',
-  scope: 'common',
-  title: '',
-  display: { type: 'custom-grid-layout' },
-};
+export type CustomGridType = 'masonry' | 'rows' | 'custom';
 
 const textGrowth: SchemaProperty = {
   type: 'string',
@@ -45,7 +40,7 @@ const generalPanelLayout: LayoutItem[] = [
   '__componentName__',
   'type',
   { type: 'row', title: 'Grid', items: ['customGrid'] },
-  { type: 'row', title: '', items: ['textBoxWidth', 'showText'] },
+  gridTextSettingsGroup,
 ];
 
 const builderKeys = new Set(['imageDisplay', 'textGrowth']);
@@ -59,45 +54,59 @@ function withoutBuilderKeys(layout: LayoutItem[]): LayoutItem[] {
   });
 }
 
-const schema: ComponentSchemaV1 = {
-  ...GridComponent.schema,
-  settings: {
-    ...neptuneSettings,
-    properties: {
-      ...withoutDropped(neptuneSettings.properties),
-      customGrid,
-      textGrowth,
-      imageDisplay,
-    },
-    defaults: {
-      ...withoutDropped(neptuneSettings.defaults),
-      imageDisplay: 'cover',
-      customGrid: { preset: 0 },
-      textGrowth: 'inside',
-    },
-    layoutDefaults: Object.fromEntries(
-      Object.entries(neptuneSettings.layoutDefaults ?? {}).map(([layoutKey, values]) => [
-        layoutKey,
-        { ...withoutDropped(values), textBoxWidth: TEXT_BOX_WIDTH },
+function createSchema(gridType: CustomGridType): ComponentSchemaV1 {
+  const customGrid: SchemaProperty = {
+    type: 'object',
+    scope: 'common',
+    title: '',
+    display: { type: 'custom-grid-layout', gridType },
+  };
+  return {
+    ...GridComponent.schema,
+    settings: {
+      ...neptuneSettings,
+      properties: {
+        ...withoutDropped(neptuneSettings.properties),
+        customGrid,
+        textGrowth,
+        imageDisplay,
+      },
+      defaults: {
+        ...withoutDropped(neptuneSettings.defaults),
+        imageDisplay: 'cover',
+        customGrid: { preset: 0 },
+        textGrowth: 'inside',
+      },
+      layoutDefaults: Object.fromEntries(
+        Object.entries(neptuneSettings.layoutDefaults ?? {}).map(([layoutKey, values]) => [
+          layoutKey,
+          { ...withoutDropped(values), textBoxWidth: TEXT_BOX_WIDTH },
+        ]),
+      ),
+      displayRules: (neptuneSettings.displayRules ?? [])
+        .filter(rule => !getRuleSettingKeys(rule).some(key => droppedKeys.has(key))),
+      layout: withoutBuilderKeys([
+        ...(neptuneSettings.layout ?? []).filter(item => typeof item !== 'string' || !droppedKeys.has(item)),
+        'customGrid',
       ]),
-    ),
-    displayRules: (neptuneSettings.displayRules ?? [])
-      .filter(rule => !getRuleSettingKeys(rule).some(key => droppedKeys.has(key))),
-    layout: withoutBuilderKeys([
-      ...(neptuneSettings.layout ?? []).filter(item => typeof item !== 'string' || !droppedKeys.has(item)),
-      'customGrid',
-    ]),
-  },
-  panels: GridComponent.schema.panels?.map(panel => ({
-    ...panel,
-    layout: withoutBuilderKeys(panel.id === 'general' ? generalPanelLayout : panel.layout),
-  })),
-};
+    },
+    panels: GridComponent.schema.panels?.map(panel => ({
+      ...panel,
+      layout: withoutBuilderKeys(panel.id === 'general' ? generalPanelLayout : panel.layout),
+    })),
+  };
+}
 
-export const CustomGridComponent = {
-  ...GridComponent,
-  element: Grid,
-  id: 'custom-grid',
-  name: 'Neptune Custom',
-  schema,
-};
+function createCustomGridComponent(id: string, name: string, gridType: CustomGridType) {
+  return {
+    ...GridComponent,
+    element: Grid,
+    id,
+    name,
+    schema: createSchema(gridType),
+  };
+}
+
+export const MasonryGridComponent = createCustomGridComponent('custom-grid-masonry', 'Masonry', 'masonry');
+export const RowsGridComponent = createCustomGridComponent('custom-grid-rows', 'Rows', 'rows');
+export const CustomGridComponent = createCustomGridComponent('custom-grid', 'Custom', 'custom');
