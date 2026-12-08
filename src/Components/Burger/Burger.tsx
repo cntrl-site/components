@@ -1921,7 +1921,7 @@ function wrapLinkTextWithWidth(
   return (
     <span
       className={`${P}-link-text-box`}
-      style={{ width: scaled(textWidth), maxWidth: '100%' }}
+      style={{ width: textWidth > 0 ? scaled(textWidth) : 'auto', maxWidth: '100%' }}
     >
       <span
         className={showOutline ? `${P}-link-text-inner` : `${P}-link-text-inner-hidden`}
