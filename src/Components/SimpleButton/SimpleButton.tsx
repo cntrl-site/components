@@ -26,6 +26,7 @@ type SimpleButtonSettings = {
   icon?: string | null;
   alignment?: 'left' | 'center' | 'right';
   alignA?: 'left' | 'center' | 'right';
+  boxAlignment?: 'left' | 'center' | 'right';
   order?: 'text-icon' | 'icon-text';
   gap?: number;
   iconSize?: number;
@@ -494,6 +495,7 @@ export function SimpleButton({ settings, isEditor, isPreviewMode, activeEvent, h
     icon,
     alignment = 'center',
     alignA,
+    boxAlignment,
     order = 'text-icon',
     gap = 0,
     iconSize = 0,
@@ -677,7 +679,8 @@ export function SimpleButton({ settings, isEditor, isPreviewMode, activeEvent, h
   return (
     <>
       <style dangerouslySetInnerHTML={{ __html: scopedCss }} />
-      <div className={`${P}-root`} style={colorVars}>
+      {/* boxAlignment needed for proper alignment in posts */}
+      <div className={`${P}-root`} style={{ ...colorVars, textAlign: boxAlignment }}>
         <div className={`${P}-wrapper ${stateClass} ${editingClass}`.trim()}>
           <div
             className={`${P}-button ${hoverEffectClass} ${borderGradientClass}`.trim()}
