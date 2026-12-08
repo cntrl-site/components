@@ -180,6 +180,13 @@ const POSITION_VALUES = [
   'right-bottom',
 ] as const;
 
+const navTextWidthDisplay = {
+  type: 'toggle-numeric-input' as const,
+  enum: ['auto', 'manual'],
+  scaled: true,
+  defaultValue: 100,
+};
+
 const paletteBookmarkItems = [
   'iconColor',
   'logoColor',
@@ -426,8 +433,8 @@ const schema = {
         type: 'number',
         scope: 'layout',
         title: 'Text width',
-        display: { type: 'numeric-input' },
-        min: 0,
+        display: navTextWidthDisplay,
+        min: 1,
         max: 9999,
       },
       navTextPosition: {
@@ -511,8 +518,8 @@ const schema = {
         type: 'number',
         scope: 'layout',
         title: 'Text width',
-        display: { type: 'numeric-input' },
-        min: 0,
+        display: navTextWidthDisplay,
+        min: 1,
         max: 9999,
       },
       compactNavTextPosition: {
