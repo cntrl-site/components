@@ -97,16 +97,35 @@ function createSchema(gridType: CustomGridType): ComponentSchemaV1 {
   };
 }
 
-function createCustomGridComponent(id: string, name: string, gridType: CustomGridType) {
+function createCustomGridComponent(id: string, name: string, gridType: CustomGridType, previewUrl: string) {
   return {
     ...GridComponent,
     element: Grid,
     id,
     name,
+    preview: {
+      type: 'image' as const,
+      url: previewUrl,
+    },
     schema: createSchema(gridType),
   };
 }
 
-export const MasonryGridComponent = createCustomGridComponent('custom-grid-masonry', 'Masonry', 'masonry');
-export const RowsGridComponent = createCustomGridComponent('custom-grid-rows', 'Rows', 'rows');
-export const CustomGridComponent = createCustomGridComponent('custom-grid', 'Custom', 'custom');
+export const MasonryGridComponent = createCustomGridComponent(
+  'custom-grid-masonry',
+  'Masonry',
+  'masonry',
+  'https://cdn.cntrl.site/component-assets/Grid-Masonry-preview.png',
+);
+export const RowsGridComponent = createCustomGridComponent(
+  'custom-grid-rows',
+  'Rows',
+  'rows',
+  'https://cdn.cntrl.site/component-assets/Grid-Rows-preview.png',
+);
+export const CustomGridComponent = createCustomGridComponent(
+  'custom-grid',
+  'Freeform',
+  'custom',
+  'https://cdn.cntrl.site/component-assets/Grid-Freeform-preview.png',
+);
