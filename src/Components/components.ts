@@ -18,6 +18,7 @@ import { ClickGallerieComponent } from './ClickGallerie/ClickGallerieComponent';
 import { ScaleComponent } from './Scale/ScaleComponent';
 import { SimpleButtonComponent } from './SimpleButton/SimpleButtonComponent';
 import { WaterfallComponent } from './Waterfall/WaterfallComponent';
+import { BigNamesComponent } from './BigNames/BigNamesComponent';
 import { Slider20Component } from './Slider20/Slider20Component';
 import { MercuryComponent } from './Mercury/MercuryComponent';
 import { HelixComponent } from './Helix/HelixComponent';
@@ -44,6 +45,7 @@ export const components: Component[] = [
   LightboxJournalComponent,
   ScaleComponent,
   WaterfallComponent,
+  BigNamesComponent,
   SimpleButtonComponent,
   Slider20Component,
   MercuryComponent,

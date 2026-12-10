@@ -20,6 +20,7 @@ import { Slider20Component } from './Components/Slider20/Slider20Component';
 import { TestimonialGridComponent } from './Components/TestimonialGrid/TestimonialGridComponent';
 import { TestimonialSingleComponent } from './Components/TestimonialSingle/TestimonialSingleComponent';
 import { WaterfallComponent } from './Components/Waterfall/WaterfallComponent';
+import { BigNamesComponent } from './Components/BigNames/BigNamesComponent';
 import burgerSource from './Components/Burger/Burger.tsx?raw';
 import chroniclesSource from './Components/Chronicles/Chronicles.tsx?raw';
 import clickGallerieSource from './Components/ClickGallerie/ClickGallerie.tsx?raw';
@@ -42,6 +43,7 @@ import slider20Source from './Components/Slider20/Slider20.tsx?raw';
 import testimonialGridSource from './Components/TestimonialGrid/TestimonialGrid.tsx?raw';
 import testimonialSingleSource from './Components/TestimonialSingle/TestimonialSingle.tsx?raw';
 import waterfallSource from './Components/Waterfall/Waterfall.tsx?raw';
+import bigNamesSource from './Components/BigNames/BigNames.tsx?raw';
 
 export const componentSources: Partial<Record<string, string>> = {
   [BurgerComponent.id]: burgerSource,
@@ -66,4 +68,5 @@ export const componentSources: Partial<Record<string, string>> = {
   [TestimonialGridComponent.id]: testimonialGridSource,
   [TestimonialSingleComponent.id]: testimonialSingleSource,
   [WaterfallComponent.id]: waterfallSource,
+  [BigNamesComponent.id]: bigNamesSource,
 };

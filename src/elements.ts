@@ -28,6 +28,7 @@ const loaders: Record<string, () => Promise<ComponentElement>> = {
   'testimonials': () => import('./Components/TestimonialGrid/TestimonialGrid').then(m => m.TestimonialGrid),
   'testimonial-single': () => import('./Components/TestimonialSingle/TestimonialSingle').then(m => m.TestimonialSingle),
   'waterfall': () => import('./Components/Waterfall/Waterfall').then(m => m.Waterfall),
+  'big-names': () => import('./Components/BigNames/BigNames').then(m => m.BigNames),
 };
 
 export const componentElementIds = Object.keys(loaders);
