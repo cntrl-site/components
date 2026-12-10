@@ -12,7 +12,7 @@ export type BigNamesContentItem = {
 
 type Padding = { top: number; right: number; bottom: number; left: number };
 
-export type BigNamesPopupAnimation = 'none' | 'fade' | 'open' | 'track';
+export type BigNamesPopupAnimation = 'none' | 'fade' | 'track';
 
 export type BigNamesSettings = {
   type?: 'a' | 'b' | 'c';
@@ -59,11 +59,10 @@ const GAP_CONTROL_MIN_PX = 20;
 const POPUP_Z_INDEX = 9998;
 const DEFAULT_PADDING: Padding = { top: 0, right: 0, bottom: 0, left: 0 };
 const FADE_MS = 200;
-const OPEN_MS = 250;
 const TRACK_MS = 300;
-const CLOSE_FALLBACK_MS = Math.max(FADE_MS, OPEN_MS) + 100;
+const CLOSE_FALLBACK_MS = FADE_MS + 100;
 const TRACK_TRANSITION = `opacity ${FADE_MS}ms ease, transform ${TRACK_MS}ms ease, width ${TRACK_MS}ms ease, height ${TRACK_MS}ms ease`;
-const POPUP_ANIMATIONS: readonly BigNamesPopupAnimation[] = ['none', 'fade', 'open', 'track'];
+const POPUP_ANIMATIONS: readonly BigNamesPopupAnimation[] = ['none', 'fade', 'track'];
 
 const useIsomorphicLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect;
 
@@ -139,7 +138,6 @@ function getCSS(P: string): string {
 .${P}-popup.${P}-popup-measure {
   visibility: hidden !important;
   opacity: 1;
-  clip-path: none;
   transition: none;
 }
 .${P}-popup-fade,
@@ -153,13 +151,6 @@ function getCSS(P: string): string {
 }
 .${P}-popup-track {
   overflow: hidden;
-}
-.${P}-popup-open {
-  clip-path: inset(0 0 100% 0);
-  transition: clip-path ${OPEN_MS}ms ease;
-}
-.${P}-popup-open[data-state="open"] {
-  clip-path: inset(0 0 0 0);
 }
 `;
 }
@@ -387,6 +378,7 @@ export function BigNames({
   const wrapperRef = useRef<HTMLDivElement>(null);
   const measureRef = useRef<HTMLDivElement>(null);
   const pointerRef = useRef<{ x: number; y: number } | null>(null);
+  const isTouchRef = useRef(false);
   const canShowPopupRef = useRef(canShowPopup);
   canShowPopupRef.current = canShowPopup;
   const isAutoWidthRef = useRef(false);
@@ -553,6 +545,10 @@ export function BigNames({
 
   const syncForced = useCallback(() => sync(true), [sync]);
 
+  const handlePointerDown = useCallback((event: React.PointerEvent<HTMLDivElement>) => {
+    isTouchRef.current = event.pointerType !== 'mouse';
+  }, []);
+
   const handleMouseMove = useCallback((event: React.MouseEvent<HTMLDivElement>) => {
     pointerRef.current = { x: event.clientX, y: event.clientY };
     sync();
@@ -570,7 +566,7 @@ export function BigNames({
 
   const handleTransitionEnd = useCallback((key: number, event: React.TransitionEvent<HTMLDivElement>) => {
     if (!closeTimers.current.has(key) || event.target !== event.currentTarget) return;
-    if (event.propertyName === 'opacity' || event.propertyName === 'clip-path') removeLeaving(key);
+    if (event.propertyName === 'opacity') removeLeaving(key);
   }, [removeLeaving]);
 
   useEffect(() => {
@@ -593,13 +589,17 @@ export function BigNames({
 
   useEffect(() => {
     if (activeIndex === null) return;
-    window.addEventListener('scroll', syncForced, { capture: true, passive: true });
+    const handleScroll = () => {
+      if (isTouchRef.current) clearHover();
+      else syncForced();
+    };
+    window.addEventListener('scroll', handleScroll, { capture: true, passive: true });
     window.addEventListener('resize', syncForced);
     return () => {
-      window.removeEventListener('scroll', syncForced, { capture: true });
+      window.removeEventListener('scroll', handleScroll, { capture: true });
       window.removeEventListener('resize', syncForced);
     };
-  }, [activeIndex, syncForced]);
+  }, [activeIndex, syncForced, clearHover]);
 
   useEffect(() => {
     if (!canShowPopup) clearHover();
@@ -621,6 +621,7 @@ export function BigNames({
         ref={wrapperRef}
         className={`${P}-wrapper ${P}-type-${type}`}
         style={wrapperStyle}
+        onPointerDown={canShowPopup ? handlePointerDown : undefined}
         onMouseMove={canShowPopup ? handleMouseMove : undefined}
         onMouseLeave={canShowPopup ? handleMouseLeave : undefined}
       >

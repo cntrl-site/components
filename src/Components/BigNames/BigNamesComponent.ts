@@ -223,7 +223,7 @@ const schema: ComponentSchemaV1 = {
         type: 'string',
         scope: 'common',
         title: 'Animation',
-        display: { type: 'toggle-cycle', enum: ['none', 'fade', 'open', 'track'] },
+        display: { type: 'toggle-cycle', enum: ['none', 'fade', 'track'] },
       },
       titleColor: createColorProperty('Title Default'),
       titleHoverColor: createColorProperty('Title Hover'),

@@ -200,6 +200,31 @@ describe('BigNames', () => {
     expect(document.querySelector('[role="tooltip"]')).toBeNull();
   });
 
+  const pointerDown = (pointerType: string) => act(() => {
+    title('Alpha').dispatchEvent(Object.assign(new Event('pointerdown', { bubbles: true }), { pointerType }));
+  });
+
+  const scroll = () => act(() => {
+    window.dispatchEvent(new Event('scroll'));
+  });
+
+  it('closes the popup on scroll after a touch', () => {
+    render();
+    pointerDown('touch');
+    hover(title('Alpha'));
+    expect(popupText()).toBe('About alpha');
+    scroll();
+    expect(document.querySelector('[role="tooltip"]')).toBeNull();
+  });
+
+  it('keeps the popup on scroll while the mouse still points at its entry', () => {
+    render();
+    pointerDown('mouse');
+    hover(title('Alpha'));
+    scroll();
+    expect(popupText()).toBe('About alpha');
+  });
+
   it('does nothing on click', () => {
     render();
     act(() => title('Alpha').click());
@@ -235,11 +260,11 @@ describe('BigNames', () => {
       expect(popup()).toBeNull();
     });
 
-    it.each(['fade', 'open'] as const)('%s opens from the closed state and closes before unmounting', (animation) => {
+    it('fade opens from the closed state and closes before unmounting', () => {
       vi.useFakeTimers();
-      render({ settings: { separator: ',', popupAnimation: animation } });
+      render({ settings: { separator: ',', popupAnimation: 'fade' } });
       hover(title('Alpha'));
-      expect(popup()?.className).toContain(`-popup-${animation}`);
+      expect(popup()?.className).toContain('-popup-fade');
       expect(popup()?.dataset.state).toBe('open');
 
       leave();
@@ -248,13 +273,13 @@ describe('BigNames', () => {
       expect(popups()).toHaveLength(1);
       expect(popups()[0].dataset.state).toBe('closed');
       expect(popups()[0].getAttribute('aria-hidden')).toBe('true');
-      endTransition(popups()[0], animation === 'fade' ? 'opacity' : 'clip-path');
+      endTransition(popups()[0], 'opacity');
       expect(popups()).toHaveLength(0);
     });
 
-    it.each(['fade', 'open'] as const)('%s lets the previous popup finish closing while the next one opens', (animation) => {
+    it('fade lets the previous popup finish closing while the next one opens', () => {
       vi.useFakeTimers();
-      render({ settings: { separator: ',', popupAnimation: animation } });
+      render({ settings: { separator: ',', popupAnimation: 'fade' } });
       hover(title('Alpha'));
       const alpha = popup()!;
       hover(title('Gamma'));
@@ -266,7 +291,7 @@ describe('BigNames', () => {
       expect(alpha.textContent).toBe('About alpha');
       expect(alpha.dataset.state).toBe('closed');
 
-      endTransition(alpha, animation === 'fade' ? 'opacity' : 'clip-path');
+      endTransition(alpha, 'opacity');
       expect(alpha.isConnected).toBe(false);
       expect(popups()).toEqual([popup()]);
     });
