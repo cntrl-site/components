@@ -11,6 +11,10 @@ const CALENDAR_ICON = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2
 const CHEVRON_ICON = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E")`;
 export const DEFAULT_SELECT_OPTIONS = ['One', 'Two'];
 
+function fieldOptions(field: FormFieldItem): string[] {
+  return field.options?.length ? field.options : DEFAULT_SELECT_OPTIONS;
+}
+
 function todayIso(): string {
   return new Date().toISOString().slice(0, 10);
 }
@@ -377,12 +381,13 @@ export function Form({ settings, isEditor, isEditMode, isPreviewMode, metadata, 
   };
   const statusTypographyCss = omitTextColors(textStylesToCss(resolvedStatusTextStyle, isEditor));
 
+  const resolvedPlaceholderColor = placeholderColor?.trim() ? placeholderColor : '#cccccc';
   const colorVars = buildColorVars(P, {
     inputColor,
     inputTextColor,
     inputBorderColor,
-    placeholderColor: placeholderColor?.trim() ? placeholderColor : '#cccccc',
-    iconColor: iconColor?.trim() ? iconColor : (placeholderColor?.trim() ? placeholderColor : '#cccccc'),
+    placeholderColor: resolvedPlaceholderColor,
+    iconColor: iconColor?.trim() ? iconColor : resolvedPlaceholderColor,
     buttonColor,
     buttonTextColor,
     buttonBorderColor,
@@ -413,7 +418,7 @@ export function Form({ settings, isEditor, isEditMode, isPreviewMode, metadata, 
       next[f.name] = f.type === 'date'
         ? todayIso()
         : f.type === 'select'
-          ? (f.options?.length ? f.options : DEFAULT_SELECT_OPTIONS)[0] ?? 'Filled'
+          ? fieldOptions(f)[0]
           : 'Filled';
     }
     return next ?? fieldValues;
@@ -473,6 +478,69 @@ export function Form({ settings, isEditor, isEditMode, isPreviewMode, metadata, 
     }
   };
 
+  const renderFieldControl = (field: FormFieldItem) => {
+    const value = displayValues[field.name] ?? '';
+    const common = {
+      name: field.name,
+      value,
+      onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) =>
+        handleFieldChange(field.name, e.target.value),
+      className: `${P}-input`,
+      style: inputFieldCss,
+      'data-filled': isFilledPreview || value.trim().length > 0,
+    };
+    const required = field.isRequired ?? field.type === 'email';
+
+    switch (field.type) {
+      case 'select':
+        return (
+          <span
+            className={`${P}-select-wrap`}
+            style={{ ['--' + P + '-select-pad-right']: inputFieldCss.paddingRight } as React.CSSProperties}
+          >
+            <select {...common} required={required} data-field-type="select">
+              <option value="" disabled>{field.placeholder}</option>
+              {fieldOptions(field).map((option, i) => (
+                <option key={i} value={option}>{option}</option>
+              ))}
+            </select>
+          </span>
+        );
+      case 'date':
+        return (
+          <input
+            {...common}
+            type="date"
+            autoComplete="off"
+            required={required}
+            aria-label={field.label || field.placeholder || field.name}
+            data-field-type="date"
+          />
+        );
+      case 'textarea':
+        return (
+          <textarea
+            {...common}
+            autoComplete="off"
+            placeholder={field.placeholder}
+            style={{ ...inputFieldCss, height: textareaHeight, minHeight: textareaHeight }}
+            rows={textareaRows}
+            data-field-type="textarea"
+          />
+        );
+      default:
+        return (
+          <input
+            {...common}
+            type={field.type === 'phone' ? 'tel' : field.type === 'email' ? 'email' : 'text'}
+            autoComplete="off"
+            placeholder={field.placeholder}
+            required={required}
+          />
+        );
+    }
+  };
+
   return (
     <div className={`${P}-wrapper ${P}-type-${type} ${wrapperStateClasses}`.trim()} style={colorVars}>
       <style dangerouslySetInnerHTML={{ __html: getCSS(P) }} />
@@ -496,68 +564,7 @@ export function Form({ settings, isEditor, isEditMode, isPreviewMode, metadata, 
                     {field.label || field.name}
                   </span>
                 )}
-                {field.type === 'select' ? (
-                  <span
-                    className={`${P}-select-wrap`}
-                    style={{ ['--' + P + '-select-pad-right']: inputFieldCss.paddingRight } as React.CSSProperties}
-                  >
-                    <select
-                      name={field.name}
-                      value={displayValues[field.name] ?? ''}
-                      onChange={(e) => handleFieldChange(field.name, e.target.value)}
-                      required={field.isRequired ?? false}
-                      className={`${P}-input`}
-                      style={inputFieldCss}
-                      data-filled={isFilledPreview || ((displayValues[field.name] ?? '') as string).length > 0}
-                      data-field-type="select"
-                    >
-                      <option value="" disabled>{field.placeholder}</option>
-                      {(field.options?.length ? field.options : DEFAULT_SELECT_OPTIONS).map((option, i) => (
-                        <option key={i} value={option}>{option}</option>
-                      ))}
-                    </select>
-                  </span>
-                ) : field.type === 'date' ? (
-                  <input
-                    type="date"
-                    name={field.name}
-                    autoComplete="off"
-                    value={displayValues[field.name] ?? ''}
-                    onChange={(e) => handleFieldChange(field.name, e.target.value)}
-                    required={field.isRequired ?? false}
-                    aria-label={field.label || field.placeholder || field.name}
-                    className={`${P}-input`}
-                    style={inputFieldCss}
-                    data-filled={isFilledPreview || ((displayValues[field.name] ?? '') as string).length > 0}
-                    data-field-type="date"
-                  />
-                ) : field.type === 'textarea' ? (
-                  <textarea
-                    name={field.name}
-                    autoComplete="off"
-                    value={displayValues[field.name] ?? ''}
-                    onChange={(e) => handleFieldChange(field.name, e.target.value)}
-                    placeholder={field.placeholder}
-                    className={`${P}-input`}
-                    style={{ ...inputFieldCss, height: textareaHeight, minHeight: textareaHeight }}
-                    rows={textareaRows}
-                    data-filled={isFilledPreview || ((displayValues[field.name] ?? '') as string).trim().length > 0}
-                    data-field-type="textarea"
-                  />
-                ) : (
-                  <input
-                    type={field.type === 'phone' ? 'tel' : field.type === 'email' ? 'email' : 'text'}
-                    name={field.name}
-                    autoComplete="off"
-                    value={displayValues[field.name] ?? ''}
-                    onChange={(e) => handleFieldChange(field.name, e.target.value)}
-                    placeholder={field.placeholder}
-                    required={field.isRequired ?? field.type === 'email'}
-                    className={`${P}-input`}
-                    style={inputFieldCss}
-                    data-filled={isFilledPreview || ((displayValues[field.name] ?? '') as string).trim().length > 0}
-                  />
-                )}
+                {renderFieldControl(field)}
               </div>
             </React.Fragment>
           ))}
