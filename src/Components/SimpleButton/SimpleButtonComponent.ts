@@ -64,7 +64,7 @@ const schema = {
         type: 'string',
         scope: 'common',
         title: 'Label',
-        display: { type: 'label-input' },
+        display: { type: 'label-input', ownInContentBased: true },
       },
       icon: {
         type: ['string', 'null'] as const,
@@ -82,6 +82,12 @@ const schema = {
         type: 'string',
         scope: 'layout',
         title: 'Alignment',
+        display: { type: 'toggle-cycle', enum: ['left', 'center', 'right'], visible: false },
+      },
+      boxAlignment: {
+        type: 'string',
+        scope: 'layout',
+        title: 'Box alignment',
         display: { type: 'toggle-cycle', enum: ['left', 'center', 'right'], visible: false },
       },
       order: {
