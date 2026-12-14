@@ -12,7 +12,8 @@ const CHEVRON_ICON = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/20
 export const DEFAULT_SELECT_OPTIONS = ['One', 'Two'];
 
 function fieldOptions(field: FormFieldItem): string[] {
-  return field.options?.length ? field.options : DEFAULT_SELECT_OPTIONS;
+  const options = (field.options ?? []).filter((option) => option.trim().length > 0);
+  return options.length ? options : DEFAULT_SELECT_OPTIONS;
 }
 
 function todayIso(): string {
