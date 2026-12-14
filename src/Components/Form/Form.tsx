@@ -7,6 +7,14 @@ function sv(px: number): string {
   return `calc(var(--cntrl-article-width, 100vw) * ${px / 1440})`;
 }
 
+const CALENDAR_ICON = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2'%3E%3Crect x='3' y='5' width='18' height='16' rx='2'/%3E%3Cpath d='M3 10h18M8 3v4M16 3v4'/%3E%3C/svg%3E")`;
+const CHEVRON_ICON = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E")`;
+export const DEFAULT_SELECT_OPTIONS = ['One', 'Two'];
+
+function todayIso(): string {
+  return new Date().toISOString().slice(0, 10);
+}
+
 function getCSS(P: string): string {
   return `
 .${P}-wrapper {
@@ -93,6 +101,49 @@ function getCSS(P: string): string {
 }
 .${P}-input[data-field-type="textarea"] {
   resize: vertical;
+}
+.${P}-input[data-field-type="date"][data-filled="false"],
+.${P}-input[data-field-type="select"][data-filled="false"] {
+  color: var(--${P}-placeholder-color);
+}
+.${P}-input[data-field-type="date"]::-webkit-calendar-picker-indicator {
+  cursor: pointer;
+  width: 1em;
+  height: 1em;
+  background: var(--${P}-icon-color, currentColor);
+  -webkit-mask: ${CALENDAR_ICON} center / contain no-repeat;
+  mask: ${CALENDAR_ICON} center / contain no-repeat;
+}
+.${P}-input[data-field-type="date"]::-webkit-date-and-time-value {
+  text-align: left;
+}
+.${P}-input[data-field-type="select"] {
+  appearance: none;
+  -webkit-appearance: none;
+  cursor: pointer;
+  padding-right: calc(var(--${P}-select-pad-right, 0px) + 1.5em) !important;
+}
+.${P}-input[data-field-type="select"] option {
+  color: var(--${P}-input-text-color);
+  background-color: var(--${P}-input-color);
+}
+.${P}-select-wrap {
+  position: relative;
+  display: block;
+  width: 100%;
+}
+.${P}-select-wrap::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  right: var(--${P}-select-pad-right, 0px);
+  width: 1em;
+  height: 1em;
+  transform: translateY(-50%);
+  pointer-events: none;
+  background: var(--${P}-icon-color, currentColor);
+  -webkit-mask: ${CHEVRON_ICON} center / contain no-repeat;
+  mask: ${CHEVRON_ICON} center / contain no-repeat;
 }
 .${P}-input:disabled {
   cursor: not-allowed;
@@ -196,6 +247,7 @@ export function Form({ settings, isEditor, isEditMode, isPreviewMode, metadata, 
     inputTextColor,
     inputBorderColor,
     placeholderColor,
+    iconColor,
     buttonColor,
     buttonTextColor,
     buttonBorderColor,
@@ -330,6 +382,7 @@ export function Form({ settings, isEditor, isEditMode, isPreviewMode, metadata, 
     inputTextColor,
     inputBorderColor,
     placeholderColor: placeholderColor?.trim() ? placeholderColor : '#cccccc',
+    iconColor: iconColor?.trim() ? iconColor : (placeholderColor?.trim() ? placeholderColor : '#cccccc'),
     buttonColor,
     buttonTextColor,
     buttonBorderColor,
@@ -357,7 +410,11 @@ export function Form({ settings, isEditor, isEditMode, isPreviewMode, metadata, 
       const current = fieldValues[f.name] ?? '';
       if (current.trim().length > 0) continue;
       next = next ?? { ...fieldValues };
-      next[f.name] = 'Filled';
+      next[f.name] = f.type === 'date'
+        ? todayIso()
+        : f.type === 'select'
+          ? (f.options?.length ? f.options : DEFAULT_SELECT_OPTIONS)[0] ?? 'Filled'
+          : 'Filled';
     }
     return next ?? fieldValues;
   }, [fieldValues, isFilledPreview, visibleFields]);
@@ -439,7 +496,42 @@ export function Form({ settings, isEditor, isEditMode, isPreviewMode, metadata, 
                     {field.label || field.name}
                   </span>
                 )}
-                {field.type === 'textarea' ? (
+                {field.type === 'select' ? (
+                  <span
+                    className={`${P}-select-wrap`}
+                    style={{ ['--' + P + '-select-pad-right']: inputFieldCss.paddingRight } as React.CSSProperties}
+                  >
+                    <select
+                      name={field.name}
+                      value={displayValues[field.name] ?? ''}
+                      onChange={(e) => handleFieldChange(field.name, e.target.value)}
+                      required={field.isRequired ?? false}
+                      className={`${P}-input`}
+                      style={inputFieldCss}
+                      data-filled={isFilledPreview || ((displayValues[field.name] ?? '') as string).length > 0}
+                      data-field-type="select"
+                    >
+                      <option value="" disabled>{field.placeholder}</option>
+                      {(field.options?.length ? field.options : DEFAULT_SELECT_OPTIONS).map((option, i) => (
+                        <option key={i} value={option}>{option}</option>
+                      ))}
+                    </select>
+                  </span>
+                ) : field.type === 'date' ? (
+                  <input
+                    type="date"
+                    name={field.name}
+                    autoComplete="off"
+                    value={displayValues[field.name] ?? ''}
+                    onChange={(e) => handleFieldChange(field.name, e.target.value)}
+                    required={field.isRequired ?? false}
+                    aria-label={field.label || field.placeholder || field.name}
+                    className={`${P}-input`}
+                    style={inputFieldCss}
+                    data-filled={isFilledPreview || ((displayValues[field.name] ?? '') as string).length > 0}
+                    data-field-type="date"
+                  />
+                ) : field.type === 'textarea' ? (
                   <textarea
                     name={field.name}
                     autoComplete="off"
@@ -535,7 +627,7 @@ export function Form({ settings, isEditor, isEditMode, isPreviewMode, metadata, 
   );
 }
 
-export type FormFieldType = 'text' | 'textarea' | 'phone' | 'email';
+export type FormFieldType = 'text' | 'textarea' | 'phone' | 'email' | 'date' | 'select';
 
 export type FormFieldItem = {
   name: string;
@@ -544,6 +636,7 @@ export type FormFieldItem = {
   label?: string;
   isRequired?: boolean;
   error?: string;
+  options?: string[];
 };
 
 type Padding = {
@@ -558,6 +651,7 @@ type ColorKeys =
   | 'inputTextColor'
   | 'inputBorderColor'
   | 'placeholderColor'
+  | 'iconColor'
   | 'buttonColor'
   | 'buttonTextColor'
   | 'buttonBorderColor'
@@ -614,6 +708,7 @@ type FormSettings = {
   buttonTextColor: string;
   buttonBorderColor: string;
   placeholderColor: string;
+  iconColor?: string;
   labelTextColor: string;
   successColor: string;
   errorColor: string;
@@ -627,6 +722,7 @@ const COLOR_VAR_MAP: Record<ColorKeys, string> = {
   inputTextColor: 'input-text-color',
   inputBorderColor: 'input-border-color',
   placeholderColor: 'placeholder-color',
+  iconColor: 'icon-color',
   buttonColor: 'button-color',
   buttonTextColor: 'button-text-color',
   buttonBorderColor: 'button-border-color',
