@@ -242,7 +242,7 @@ const schema = {
       labelTextColor: {
         type: 'string',
         scope: 'common',
-        title: 'Label Button',
+        title: 'Label Input',
         display: { type: 'palette-color-picker', visible: false },
       },
       successColor: {
