@@ -17,6 +17,7 @@ function fieldOptions(field: FormFieldItem): string[] {
 }
 
 const NATIVE_TEXT_BOX_TYPES: FormFieldType[] = ['select', 'date'];
+const DEFAULT_LABEL_GAP = 4 / 1440;
 
 function paddingAroundCenteredText(top: number, bottom: number): { top: number; bottom: number } {
   return { top: Math.max(0, top - bottom), bottom: Math.max(0, bottom - top) };
@@ -54,9 +55,6 @@ function getCSS(P: string): string {
   flex-direction: column;
   flex: 1;
   min-width: 0;
-}
-.${P}-field-group.${P}-labeled {
-  gap: ${sv(4)};
 }
 .${P}-field-label {
   white-space: nowrap;
@@ -268,6 +266,7 @@ export function Form({ settings, isEditor, isEditMode, isPreviewMode, metadata, 
     buttonLabel,
     gap,
     fieldsGap,
+    labelGap = DEFAULT_LABEL_GAP,
     buttonCorners,
     buttonStroke,
     buttonPadding,
@@ -597,11 +596,18 @@ export function Form({ settings, isEditor, isEditMode, isPreviewMode, metadata, 
                   style={{ height: scalingValue(fieldsGap ?? 0, isEditor) }}
                 />
               )}
-              <div className={`${P}-field-group${showLabels ? ` ${P}-labeled` : ''}`}>
+              <div className={`${P}-field-group`}>
                 {showLabels && (
-                  <span className={`${P}-field-label`} style={labelTextCss ? { ...labelTextCss, lineHeight: labelTextCss.fontSize } : undefined}>
-                    {field.label || field.name}
-                  </span>
+                  <>
+                    <span className={`${P}-field-label`} style={labelTextCss ? { ...labelTextCss, lineHeight: labelTextCss.fontSize } : undefined}>
+                      {field.label || field.name}
+                    </span>
+                    <div
+                      data-controls={showControls ? 'labelGap' : undefined}
+                      className={showControls ? `${P}-control` : undefined}
+                      style={{ height: scalingValue(labelGap, isEditor) }}
+                    />
+                  </>
                 )}
                 {renderFieldControl(field)}
               </div>
@@ -716,6 +722,7 @@ type FormSettings = {
   buttonLabel?: string;
   gap?: number;
   fieldsGap?: number;
+  labelGap?: number;
   inputFontSettings?: { fontWeight: number; fontStyle: string };
   inputFontSize?: number;
   inputLineHeight?: number;

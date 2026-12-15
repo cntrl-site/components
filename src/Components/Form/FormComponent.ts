@@ -141,6 +141,14 @@ const schema = {
         min: 0,
         max: 100,
       },
+      labelGap: {
+        type: 'number',
+        scope: 'layout',
+        title: 'Label Gap',
+        display: { type: 'numeric-input' },
+        min: 0,
+        max: 100,
+      },
       buttonPadding: {
         type: 'object',
         scope: 'layout',
@@ -486,6 +494,7 @@ const schema = {
       m: {
         gap: 0.032,
         fieldsGap: 0.032,
+        labelGap: 0.00278,
         buttonStroke: 0,
         buttonCorners: 0.192,
         inputStroke: 0.003,
@@ -504,6 +513,7 @@ const schema = {
       t: {
         gap: 0.02604,
         fieldsGap: 0.0083,
+        labelGap: 0.00278,
         buttonStroke: 0,
         buttonCorners: 0.05,
         inputStroke: 0.001,
@@ -522,6 +532,7 @@ const schema = {
       d: {
         gap: 0.0083,
         fieldsGap: 0.0083,
+        labelGap: 0.00278,
         buttonStroke: 0,
         buttonCorners: 0.05,
         inputStroke: 0.001,
