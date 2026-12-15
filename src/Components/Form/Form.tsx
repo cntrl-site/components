@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { CommonComponentProps } from '../props';
 import { buildColorVars, getFormFieldValidationError, scalingValue, useScopedStyles } from '../utils/index';
 import { omitTextColors, textStylesToCss, type TextStyles } from '../utils/textStylesToCss';
+import { defaultFieldsItems } from './defaultFields';
 
 function sv(px: number): string {
   return `calc(var(--cntrl-article-width, 100vw) * ${px / 1440})`;
@@ -262,7 +263,7 @@ export function Form({ settings, isEditor, isEditMode, isPreviewMode, metadata, 
     type = 'A',
     fieldsToShow = 2,
     textareaRows = 1,
-    fields = [],
+    fields: storedFields = [],
     buttonLabel,
     gap,
     fieldsGap,
@@ -316,6 +317,9 @@ export function Form({ settings, isEditor, isEditMode, isPreviewMode, metadata, 
   } = settings;
 
   const showLabels = type === 'B';
+  const fields = storedFields.length >= defaultFieldsItems.length
+    ? storedFields
+    : [...storedFields, ...defaultFieldsItems.slice(storedFields.length)];
   const visibleFields = fields.slice(0, Math.min(fieldsToShow, fields.length));
 
   const resolvedInputTextStyle: TextStyles = {
