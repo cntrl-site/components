@@ -16,6 +16,12 @@ function fieldOptions(field: FormFieldItem): string[] {
   return options.length ? options : DEFAULT_SELECT_OPTIONS;
 }
 
+const NATIVE_TEXT_BOX_TYPES: FormFieldType[] = ['select', 'date'];
+
+function paddingAroundCenteredText(top: number, bottom: number): { top: number; bottom: number } {
+  return { top: Math.max(0, top - bottom), bottom: Math.max(0, bottom - top) };
+}
+
 function todayIso(): string {
   return new Date().toISOString().slice(0, 10);
 }
@@ -307,10 +313,14 @@ export function Form({ settings, isEditor, isEditMode, isPreviewMode, metadata, 
   };
   const inputTypographyCss = omitTextColors(textStylesToCss(resolvedInputTextStyle, isEditor));
   const strokeForInput = scalingValue(inputStroke ?? 0, isEditor);
+  const padTop = inputPadding?.top ?? 0;
+  const padRight = inputPadding?.right ?? 0;
+  const padBottom = inputPadding?.bottom ?? 0;
+  const padLeft = inputPadding?.left ?? 0;
   const getInputHeight = (rows: number) => scalingValue(
     (inputLineHeight ?? inputFontSize ?? 0.01) * rows +
-      (inputPadding?.top ?? 0) +
-      (inputPadding?.bottom ?? 0) +
+      padTop +
+      padBottom +
       (type === 'C' ? (inputStroke ?? 0) : (inputStroke ?? 0) * 2),
     isEditor,
   );
@@ -328,19 +338,18 @@ export function Form({ settings, isEditor, isEditMode, isPreviewMode, metadata, 
           borderLeftWidth: 0,
         }
       : { borderWidth: strokeForInput }),
-    paddingTop: scalingValue(inputPadding?.top ?? 0, isEditor),
-    paddingRight: scalingValue(inputPadding?.right ?? 0, isEditor),
-    paddingBottom: scalingValue(inputPadding?.bottom ?? 0, isEditor),
-    paddingLeft: scalingValue(inputPadding?.left ?? 0, isEditor),
+    paddingTop: scalingValue(padTop, isEditor),
+    paddingRight: scalingValue(padRight, isEditor),
+    paddingBottom: scalingValue(padBottom, isEditor),
+    paddingLeft: scalingValue(padLeft, isEditor),
     height: inputBaseHeight,
     minHeight: inputBaseHeight,
   } as React.CSSProperties;
-  const padTop = inputPadding?.top ?? 0;
-  const padBottom = inputPadding?.bottom ?? 0;
-  const centeredFieldCss = {
+  const centeredPadding = paddingAroundCenteredText(padTop, padBottom);
+  const nativeTextBoxFieldCss = {
     ...inputFieldCss,
-    paddingTop: scalingValue(Math.max(0, padTop - padBottom), isEditor),
-    paddingBottom: scalingValue(Math.max(0, padBottom - padTop), isEditor),
+    paddingTop: scalingValue(centeredPadding.top, isEditor),
+    paddingBottom: scalingValue(centeredPadding.bottom, isEditor),
   } as React.CSSProperties;
 
   const resolvedButtonTextStyle: TextStyles = {
@@ -494,7 +503,7 @@ export function Form({ settings, isEditor, isEditMode, isPreviewMode, metadata, 
       onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) =>
         handleFieldChange(field.name, e.target.value),
       className: `${P}-input`,
-      style: inputFieldCss,
+      style: NATIVE_TEXT_BOX_TYPES.includes(field.type) ? nativeTextBoxFieldCss : inputFieldCss,
       'data-filled': isFilledPreview || value.trim().length > 0,
     };
     const required = field.isRequired ?? field.type === 'email';
@@ -506,7 +515,7 @@ export function Form({ settings, isEditor, isEditMode, isPreviewMode, metadata, 
             className={`${P}-select-wrap`}
             style={{ ['--' + P + '-select-pad-right']: inputFieldCss.paddingRight } as React.CSSProperties}
           >
-            <select {...common} style={centeredFieldCss} required={required} data-field-type="select">
+            <select {...common} required={required} data-field-type="select">
               <option value="" disabled>{field.placeholder}</option>
               {fieldOptions(field).map((option, i) => (
                 <option key={i} value={option}>{option}</option>
@@ -518,7 +527,6 @@ export function Form({ settings, isEditor, isEditMode, isPreviewMode, metadata, 
         return (
           <input
             {...common}
-            style={centeredFieldCss}
             type="date"
             autoComplete="off"
             required={required}
