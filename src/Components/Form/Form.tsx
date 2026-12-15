@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { CommonComponentProps } from '../props';
 import { buildColorVars, getFormFieldValidationError, scalingValue, useScopedStyles } from '../utils/index';
 import { omitTextColors, textStylesToCss, type TextStyles } from '../utils/textStylesToCss';
+import { defaultFieldsItems } from './defaultFields';
 
 function sv(px: number): string {
   return `calc(var(--cntrl-article-width, 100vw) * ${px / 1440})`;
@@ -316,7 +317,10 @@ export function Form({ settings, isEditor, isEditMode, isPreviewMode, metadata, 
   } = settings;
 
   const showLabels = type === 'B';
-  const visibleFields = fields.slice(0, Math.min(fieldsToShow, fields.length));
+  const visibleFields = Array.from(
+    { length: Math.min(fieldsToShow, defaultFieldsItems.length) },
+    (_, i) => fields[i] ?? defaultFieldsItems[i]
+  );
 
   const resolvedInputTextStyle: TextStyles = {
     fontSettings: {

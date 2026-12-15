@@ -1,15 +1,6 @@
 import { Form } from './Form';
 import { ComponentSchemaV1 } from '../../types/SchemaV1';
-
-const defaultFieldsItems = [
-  { name: 'name', type: 'text' as const, placeholder: 'Enter your name', label: 'Name', isRequired: false, error: 'Please, enter your name.' },
-  { name: 'email', type: 'email' as const, placeholder: 'Enter your email', label: 'Email', isRequired: true, error: 'Please, enter a valid e-mail.' },
-  { name: 'company', type: 'text' as const, placeholder: 'Enter company', label: 'Company', isRequired: false, error: 'Please, enter your company name.' },
-  { name: 'phone', type: 'phone' as const, placeholder: 'Enter your phone', label: 'Phone', isRequired: false, error: 'Please, enter a valid phone number.' },
-  { name: 'message', type: 'textarea' as const, placeholder: 'Enter your message', label: 'Message', isRequired: false, error: 'Message is required' },
-  { name: 'message2', type: 'textarea' as const, placeholder: 'Enter your message 2', label: 'Message 2', isRequired: false, error: 'Message 2 is required' },
-  { name: 'message3', type: 'textarea' as const, placeholder: 'Enter your message 3', label: 'Message 3', isRequired: false, error: 'Message 3 is required' },
-];
+import { defaultFieldsItems } from './defaultFields';
 
 const textStyleProperties = {
   fontSettings: {
@@ -73,7 +64,7 @@ const schema = {
         title: 'Fields',
         display: { type: 'common-numeric-input' },
         min: 1,
-        max: 7,
+        max: 9,
       },
       textareaRows: {
         type: 'number',
@@ -87,6 +78,7 @@ const schema = {
         type: 'array',
         scope: 'common',
         display: { type: 'fields-group' },
+        default: defaultFieldsItems,
         items: {
           type: 'object',
           properties: {
