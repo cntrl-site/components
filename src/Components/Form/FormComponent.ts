@@ -194,7 +194,7 @@ const schema = {
       inputTextColor: {
         type: 'string',
         scope: 'common',
-        title: 'Input Label',
+        title: 'Value Input',
         display: { type:'palette-color-picker' },
       },
       inputBorderColor: {
@@ -248,13 +248,13 @@ const schema = {
       successColor: {
         type: 'string',
         scope: 'common',
-        title: 'Success Message Color',
+        title: 'Success Color',
         display: { type: 'palette-color-picker' },
       },
       errorColor: {
         type: 'string',
         scope: 'common',
-        title: 'Error Message Color',
+        title: 'Error Color',
         display: { type: 'palette-color-picker' },
       },
       stateOverrides: {
