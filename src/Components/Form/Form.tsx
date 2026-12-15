@@ -263,7 +263,7 @@ export function Form({ settings, isEditor, isEditMode, isPreviewMode, metadata, 
     type = 'A',
     fieldsToShow = 2,
     textareaRows = 1,
-    fields: storedFields = [],
+    fields = [],
     buttonLabel,
     gap,
     fieldsGap,
@@ -317,10 +317,10 @@ export function Form({ settings, isEditor, isEditMode, isPreviewMode, metadata, 
   } = settings;
 
   const showLabels = type === 'B';
-  const fields = storedFields.length >= defaultFieldsItems.length
-    ? storedFields
-    : [...storedFields, ...defaultFieldsItems.slice(storedFields.length)];
-  const visibleFields = fields.slice(0, Math.min(fieldsToShow, fields.length));
+  const visibleFields = Array.from(
+    { length: Math.min(fieldsToShow, Math.max(fields.length, defaultFieldsItems.length)) },
+    (_, i) => fields[i] ?? defaultFieldsItems[i]
+  );
 
   const resolvedInputTextStyle: TextStyles = {
     fontSettings: {
