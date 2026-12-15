@@ -125,6 +125,9 @@ function getCSS(P: string): string {
   -webkit-mask: ${CALENDAR_ICON} center / contain no-repeat;
   mask: ${CALENDAR_ICON} center / contain no-repeat;
 }
+.${P}-input[data-field-type="date"]::-webkit-datetime-edit {
+  line-height: normal;
+}
 .${P}-input[data-field-type="date"]::-webkit-date-and-time-value {
   text-align: left;
 }
@@ -132,7 +135,7 @@ function getCSS(P: string): string {
   appearance: none;
   -webkit-appearance: none;
   cursor: pointer;
-  padding-right: calc(var(--${P}-select-pad-right, 0px) + 1.5em) !important;
+  padding-right: calc(var(--${P}-select-pad-right, 0px) + 1.25em) !important;
 }
 .${P}-input[data-field-type="select"] option {
   color: var(--${P}-input-text-color);
@@ -513,7 +516,7 @@ export function Form({ settings, isEditor, isEditMode, isPreviewMode, metadata, 
         return (
           <span
             className={`${P}-select-wrap`}
-            style={{ ['--' + P + '-select-pad-right']: inputFieldCss.paddingRight } as React.CSSProperties}
+            style={{ fontSize: inputFieldCss.fontSize, ['--' + P + '-select-pad-right']: inputFieldCss.paddingRight } as React.CSSProperties}
           >
             <select {...common} required={required} data-field-type="select">
               <option value="" disabled>{field.placeholder}</option>
