@@ -335,6 +335,13 @@ export function Form({ settings, isEditor, isEditMode, isPreviewMode, metadata, 
     height: inputBaseHeight,
     minHeight: inputBaseHeight,
   } as React.CSSProperties;
+  const padTop = inputPadding?.top ?? 0;
+  const padBottom = inputPadding?.bottom ?? 0;
+  const centeredFieldCss = {
+    ...inputFieldCss,
+    paddingTop: scalingValue(Math.max(0, padTop - padBottom), isEditor),
+    paddingBottom: scalingValue(Math.max(0, padBottom - padTop), isEditor),
+  } as React.CSSProperties;
 
   const resolvedButtonTextStyle: TextStyles = {
     fontSettings: {
@@ -499,7 +506,7 @@ export function Form({ settings, isEditor, isEditMode, isPreviewMode, metadata, 
             className={`${P}-select-wrap`}
             style={{ ['--' + P + '-select-pad-right']: inputFieldCss.paddingRight } as React.CSSProperties}
           >
-            <select {...common} required={required} data-field-type="select">
+            <select {...common} style={centeredFieldCss} required={required} data-field-type="select">
               <option value="" disabled>{field.placeholder}</option>
               {fieldOptions(field).map((option, i) => (
                 <option key={i} value={option}>{option}</option>
@@ -511,6 +518,7 @@ export function Form({ settings, isEditor, isEditMode, isPreviewMode, metadata, 
         return (
           <input
             {...common}
+            style={centeredFieldCss}
             type="date"
             autoComplete="off"
             required={required}
