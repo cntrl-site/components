@@ -318,7 +318,7 @@ export function Form({ settings, isEditor, isEditMode, isPreviewMode, metadata, 
 
   const showLabels = type === 'B';
   const visibleFields = Array.from(
-    { length: Math.min(fieldsToShow, Math.max(fields.length, defaultFieldsItems.length)) },
+    { length: Math.min(fieldsToShow, defaultFieldsItems.length) },
     (_, i) => fields[i] ?? defaultFieldsItems[i]
   );
 
