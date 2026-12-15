@@ -117,13 +117,24 @@ function getCSS(P: string): string {
 .${P}-input[data-field-type="select"][data-filled="false"] {
   color: var(--${P}-placeholder-color);
 }
-.${P}-input[data-field-type="date"]::-webkit-calendar-picker-indicator {
+.${P}-input[data-field-type="date"] {
+  appearance: none;
+  -webkit-appearance: none;
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-width: 0;
   cursor: pointer;
-  width: 1em;
-  height: 1em;
-  background: var(--${P}-icon-color, currentColor);
-  -webkit-mask: ${CALENDAR_ICON} center / contain no-repeat;
-  mask: ${CALENDAR_ICON} center / contain no-repeat;
+}
+.${P}-input[data-field-type="date"]::-webkit-calendar-picker-indicator {
+  position: absolute;
+  inset: 0;
+  width: auto;
+  height: auto;
+  margin: 0;
+  padding: 0;
+  opacity: 0;
+  cursor: pointer;
 }
 .${P}-input[data-field-type="date"]::-webkit-datetime-edit {
   line-height: normal;
@@ -135,22 +146,25 @@ function getCSS(P: string): string {
   appearance: none;
   -webkit-appearance: none;
   cursor: pointer;
-  padding-right: calc(var(--${P}-select-pad-right, 0px) + 1.25em) !important;
+}
+.${P}-input[data-field-type="select"],
+.${P}-input[data-field-type="date"] {
+  padding-right: calc(var(--${P}-icon-pad-right, 0px) + 1.25em) !important;
 }
 .${P}-input[data-field-type="select"] option {
   color: var(--${P}-input-text-color);
   background-color: var(--${P}-input-color);
 }
-.${P}-select-wrap {
+.${P}-icon-wrap {
   position: relative;
   display: block;
   width: 100%;
 }
-.${P}-select-wrap::after {
+.${P}-icon-wrap::after {
   content: "";
   position: absolute;
   top: 50%;
-  right: var(--${P}-select-pad-right, 0px);
+  right: var(--${P}-icon-pad-right, 0px);
   width: 1em;
   height: 1em;
   transform: translateY(-50%);
@@ -158,6 +172,10 @@ function getCSS(P: string): string {
   background: var(--${P}-icon-color, currentColor);
   -webkit-mask: ${CHEVRON_ICON} center / contain no-repeat;
   mask: ${CHEVRON_ICON} center / contain no-repeat;
+}
+.${P}-icon-wrap[data-icon="calendar"]::after {
+  -webkit-mask-image: ${CALENDAR_ICON};
+  mask-image: ${CALENDAR_ICON};
 }
 .${P}-input:disabled {
   cursor: not-allowed;
@@ -511,13 +529,12 @@ export function Form({ settings, isEditor, isEditMode, isPreviewMode, metadata, 
     };
     const required = field.isRequired ?? field.type === 'email';
 
+    const iconWrapStyle = { fontSize: inputFieldCss.fontSize, ['--' + P + '-icon-pad-right']: inputFieldCss.paddingRight } as React.CSSProperties;
+
     switch (field.type) {
       case 'select':
         return (
-          <span
-            className={`${P}-select-wrap`}
-            style={{ fontSize: inputFieldCss.fontSize, ['--' + P + '-select-pad-right']: inputFieldCss.paddingRight } as React.CSSProperties}
-          >
+          <span className={`${P}-icon-wrap`} data-icon="chevron" style={iconWrapStyle}>
             <select {...common} required={required} data-field-type="select">
               <option value="" disabled>{field.placeholder}</option>
               {fieldOptions(field).map((option, i) => (
@@ -528,14 +545,16 @@ export function Form({ settings, isEditor, isEditMode, isPreviewMode, metadata, 
         );
       case 'date':
         return (
-          <input
-            {...common}
-            type="date"
-            autoComplete="off"
-            required={required}
-            aria-label={field.label || field.placeholder || field.name}
-            data-field-type="date"
-          />
+          <span className={`${P}-icon-wrap`} data-icon="calendar" style={iconWrapStyle}>
+            <input
+              {...common}
+              type="date"
+              autoComplete="off"
+              required={required}
+              aria-label={field.label || field.placeholder || field.name}
+              data-field-type="date"
+            />
+          </span>
         );
       case 'textarea':
         return (
