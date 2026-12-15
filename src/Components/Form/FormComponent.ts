@@ -52,6 +52,7 @@ const paletteBookmarkItems = [
   'inputTextColor',
   'inputBorderColor',
   'placeholderColor',
+  'iconColor',
   'buttonColor',
   'buttonTextColor',
   'buttonBorderColor',
@@ -90,11 +91,12 @@ const schema = {
           type: 'object',
           properties: {
             name: { type: 'string' },
-            type: { type: 'string', enum: ['text', 'textarea', 'phone', 'email'] },
+            type: { type: 'string', enum: ['text', 'textarea', 'phone', 'email', 'date', 'select'] },
             placeholder: { type: 'string' },
             label: { type: 'string' },
             isRequired: { type: 'boolean' },
             error: { type: 'string' },
+            options: { type: 'array', items: { type: 'string' } },
           },
         },
       },
@@ -136,6 +138,14 @@ const schema = {
         scope: 'layout',
         title: 'Gap',
         display: { type: 'numeric-input', enabled: true },
+        min: 0,
+        max: 100,
+      },
+      labelGap: {
+        type: 'number',
+        scope: 'layout',
+        title: 'Label Gap',
+        display: { type: 'numeric-input' },
         min: 0,
         max: 100,
       },
@@ -192,7 +202,7 @@ const schema = {
       inputTextColor: {
         type: 'string',
         scope: 'common',
-        title: 'Input Label',
+        title: 'Value Input',
         display: { type:'palette-color-picker' },
       },
       inputBorderColor: {
@@ -205,6 +215,12 @@ const schema = {
         type: 'string',
         scope: 'common',
         title: 'Filler Input',
+        display: { type: 'palette-color-picker' },
+      },
+      iconColor: {
+        type: 'string',
+        scope: 'common',
+        title: 'Icon Input',
         display: { type: 'palette-color-picker' },
       },
       buttonColor: {
@@ -223,7 +239,7 @@ const schema = {
         type: 'boolean',
         scope: 'common',
         title: 'Full Width',
-        display: { type:'toggle', enum: ['On', 'Off'] },
+        display: { type:'toggle', enum: ['Off', 'On'] },
       },
       buttonBorderColor: {
         type: 'string',
@@ -234,19 +250,19 @@ const schema = {
       labelTextColor: {
         type: 'string',
         scope: 'common',
-        title: 'Label Button',
+        title: 'Label Input',
         display: { type: 'palette-color-picker', visible: false },
       },
       successColor: {
         type: 'string',
         scope: 'common',
-        title: 'Success Message Color',
+        title: 'Success Color',
         display: { type: 'palette-color-picker' },
       },
       errorColor: {
         type: 'string',
         scope: 'common',
-        title: 'Error Message Color',
+        title: 'Error Color',
         display: { type: 'palette-color-picker' },
       },
       stateOverrides: {
@@ -412,6 +428,7 @@ const schema = {
       inputTextColor: '#0A00F8',
       inputBorderColor: '#A7A7A7',
       placeholderColor: '#808080',
+      iconColor: '#808080',
       buttonColor: '#0A00F8',
       buttonTextColor: '#ffffff',
       buttonBorderColor: '#0A00F8',
@@ -477,6 +494,7 @@ const schema = {
       m: {
         gap: 0.032,
         fieldsGap: 0.032,
+        labelGap: 0.00278,
         buttonStroke: 0,
         buttonCorners: 0.192,
         inputStroke: 0.003,
@@ -495,6 +513,7 @@ const schema = {
       t: {
         gap: 0.02604,
         fieldsGap: 0.0083,
+        labelGap: 0.00278,
         buttonStroke: 0,
         buttonCorners: 0.05,
         inputStroke: 0.001,
@@ -513,6 +532,7 @@ const schema = {
       d: {
         gap: 0.0083,
         fieldsGap: 0.0083,
+        labelGap: 0.00278,
         buttonStroke: 0,
         buttonCorners: 0.05,
         inputStroke: 0.001,
@@ -670,10 +690,10 @@ const schema = {
     items: [...paletteBookmarkItems],
     panelIds: ['general', 'typeStyle'],
     stateItems: {
-      default: ['placeholderColor', 'inputColor', 'inputBorderColor', 'buttonTextColor', 'buttonColor', 'buttonBorderColor', 'labelTextColor'],
-      hover: ['inputColor', 'inputBorderColor','buttonTextColor', 'buttonColor', 'buttonBorderColor'],
-      focus: ['inputColor', 'inputBorderColor', 'buttonTextColor', 'buttonColor', 'buttonBorderColor'],
-      filled: ['inputTextColor', 'inputColor', 'inputBorderColor', 'buttonTextColor'],
+      default: ['placeholderColor', 'iconColor', 'inputColor', 'inputBorderColor', 'buttonTextColor', 'buttonColor', 'buttonBorderColor', 'labelTextColor'],
+      hover: ['iconColor', 'inputColor', 'inputBorderColor','buttonTextColor', 'buttonColor', 'buttonBorderColor'],
+      focus: ['iconColor', 'inputColor', 'inputBorderColor', 'buttonTextColor', 'buttonColor', 'buttonBorderColor'],
+      filled: ['inputTextColor', 'iconColor', 'inputColor', 'inputBorderColor', 'buttonTextColor'],
       success: ['successColor'],
       error: ['errorColor'],
     },
