@@ -231,7 +231,7 @@ const schema = {
         type: 'boolean',
         scope: 'common',
         title: 'Full Width',
-        display: { type:'toggle', enum: ['On', 'Off'] },
+        display: { type:'toggle', enum: ['Off', 'On'] },
       },
       buttonBorderColor: {
         type: 'string',
