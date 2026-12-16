@@ -2488,7 +2488,7 @@ export function Grid({ settings, content, isEditor, isPreviewMode, isEditMode, m
                       <div className={`${P}-item-image-wrapper-sizer`} aria-hidden="true">
                         {displayItems.map(({ displayMedia }) => (
                           isEmbedMedia(displayMedia) ? (
-                            <div key={`sizer-${displayMedia.assetId}`} style={{ aspectRatio: `${getEmbedAspect(displayMedia)}` }} />
+                            <div key={`sizer-${displayMedia.assetId}`} style={{ width: imageWrapperWidth, aspectRatio: `${getEmbedAspect(displayMedia)}` }} />
                           ) : isVideoMedia(displayMedia) ? (
                             <LazyVideo key={`sizer-${displayMedia.assetId}`} src={displayMedia.assetId} nearPreload='metadata' muted playsInline />
                           ) : (

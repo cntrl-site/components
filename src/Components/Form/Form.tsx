@@ -2,9 +2,30 @@ import React, { useMemo, useState } from 'react';
 import { CommonComponentProps } from '../props';
 import { buildColorVars, getFormFieldValidationError, scalingValue, useScopedStyles } from '../utils/index';
 import { omitTextColors, textStylesToCss, type TextStyles } from '../utils/textStylesToCss';
+import { defaultFieldsItems } from './defaultFields';
 
 function sv(px: number): string {
   return `calc(var(--cntrl-article-width, 100vw) * ${px / 1440})`;
+}
+
+const CALENDAR_ICON = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2'%3E%3Crect x='3' y='5' width='18' height='16' rx='2'/%3E%3Cpath d='M3 10h18M8 3v4M16 3v4'/%3E%3C/svg%3E")`;
+const CHEVRON_ICON = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E")`;
+export const DEFAULT_SELECT_OPTIONS = ['One', 'Two'];
+
+function fieldOptions(field: FormFieldItem): string[] {
+  const options = (field.options ?? []).filter((option) => option.trim().length > 0);
+  return options.length ? options : DEFAULT_SELECT_OPTIONS;
+}
+
+const NATIVE_TEXT_BOX_TYPES: FormFieldType[] = ['select', 'date'];
+const DEFAULT_LABEL_GAP = 4 / 1440;
+
+function paddingAroundCenteredText(top: number, bottom: number): { top: number; bottom: number } {
+  return { top: Math.max(0, top - bottom), bottom: Math.max(0, bottom - top) };
+}
+
+function todayIso(): string {
+  return new Date().toISOString().slice(0, 10);
 }
 
 function getCSS(P: string): string {
@@ -35,9 +56,6 @@ function getCSS(P: string): string {
   flex-direction: column;
   flex: 1;
   min-width: 0;
-}
-.${P}-field-group.${P}-labeled {
-  gap: ${sv(4)};
 }
 .${P}-field-label {
   white-space: nowrap;
@@ -93,6 +111,70 @@ function getCSS(P: string): string {
 }
 .${P}-input[data-field-type="textarea"] {
   resize: vertical;
+}
+.${P}-input[data-field-type="date"][data-filled="false"],
+.${P}-input[data-field-type="select"][data-filled="false"] {
+  color: var(--${P}-placeholder-color);
+}
+.${P}-input[data-field-type="date"] {
+  appearance: none;
+  -webkit-appearance: none;
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  cursor: pointer;
+}
+.${P}-input[data-field-type="date"]::-webkit-calendar-picker-indicator {
+  position: absolute;
+  inset: 0;
+  width: auto;
+  height: auto;
+  margin: 0;
+  padding: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.${P}-input[data-field-type="date"]::-webkit-datetime-edit {
+  line-height: normal;
+}
+.${P}-input[data-field-type="date"]::-webkit-date-and-time-value {
+  text-align: left;
+}
+.${P}-input[data-field-type="select"] {
+  appearance: none;
+  -webkit-appearance: none;
+  cursor: pointer;
+}
+.${P}-input[data-field-type="select"],
+.${P}-input[data-field-type="date"] {
+  padding-right: calc(var(--${P}-icon-pad-right, 0px) + 1.25em) !important;
+}
+.${P}-input[data-field-type="select"] option {
+  color: var(--${P}-input-text-color);
+  background-color: var(--${P}-input-color);
+}
+.${P}-icon-wrap {
+  position: relative;
+  display: block;
+  width: 100%;
+}
+.${P}-icon-wrap::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  right: var(--${P}-icon-pad-right, 0px);
+  width: 1em;
+  height: 1em;
+  transform: translateY(-50%);
+  pointer-events: none;
+  background: var(--${P}-icon-color, currentColor);
+  -webkit-mask: ${CHEVRON_ICON} center / contain no-repeat;
+  mask: ${CHEVRON_ICON} center / contain no-repeat;
+}
+.${P}-icon-wrap[data-icon="calendar"]::after {
+  -webkit-mask-image: ${CALENDAR_ICON};
+  mask-image: ${CALENDAR_ICON};
 }
 .${P}-input:disabled {
   cursor: not-allowed;
@@ -185,6 +267,7 @@ export function Form({ settings, isEditor, isEditMode, isPreviewMode, metadata, 
     buttonLabel,
     gap,
     fieldsGap,
+    labelGap = DEFAULT_LABEL_GAP,
     buttonCorners,
     buttonStroke,
     buttonPadding,
@@ -196,6 +279,7 @@ export function Form({ settings, isEditor, isEditMode, isPreviewMode, metadata, 
     inputTextColor,
     inputBorderColor,
     placeholderColor,
+    iconColor,
     buttonColor,
     buttonTextColor,
     buttonBorderColor,
@@ -233,7 +317,10 @@ export function Form({ settings, isEditor, isEditMode, isPreviewMode, metadata, 
   } = settings;
 
   const showLabels = type === 'B';
-  const visibleFields = fields.slice(0, Math.min(fieldsToShow, fields.length));
+  const visibleFields = Array.from(
+    { length: Math.min(fieldsToShow, defaultFieldsItems.length) },
+    (_, i) => fields[i] ?? defaultFieldsItems[i]
+  );
 
   const resolvedInputTextStyle: TextStyles = {
     fontSettings: {
@@ -250,10 +337,14 @@ export function Form({ settings, isEditor, isEditMode, isPreviewMode, metadata, 
   };
   const inputTypographyCss = omitTextColors(textStylesToCss(resolvedInputTextStyle, isEditor));
   const strokeForInput = scalingValue(inputStroke ?? 0, isEditor);
+  const padTop = inputPadding?.top ?? 0;
+  const padRight = inputPadding?.right ?? 0;
+  const padBottom = inputPadding?.bottom ?? 0;
+  const padLeft = inputPadding?.left ?? 0;
   const getInputHeight = (rows: number) => scalingValue(
     (inputLineHeight ?? inputFontSize ?? 0.01) * rows +
-      (inputPadding?.top ?? 0) +
-      (inputPadding?.bottom ?? 0) +
+      padTop +
+      padBottom +
       (type === 'C' ? (inputStroke ?? 0) : (inputStroke ?? 0) * 2),
     isEditor,
   );
@@ -271,12 +362,18 @@ export function Form({ settings, isEditor, isEditMode, isPreviewMode, metadata, 
           borderLeftWidth: 0,
         }
       : { borderWidth: strokeForInput }),
-    paddingTop: scalingValue(inputPadding?.top ?? 0, isEditor),
-    paddingRight: scalingValue(inputPadding?.right ?? 0, isEditor),
-    paddingBottom: scalingValue(inputPadding?.bottom ?? 0, isEditor),
-    paddingLeft: scalingValue(inputPadding?.left ?? 0, isEditor),
+    paddingTop: scalingValue(padTop, isEditor),
+    paddingRight: scalingValue(padRight, isEditor),
+    paddingBottom: scalingValue(padBottom, isEditor),
+    paddingLeft: scalingValue(padLeft, isEditor),
     height: inputBaseHeight,
     minHeight: inputBaseHeight,
+  } as React.CSSProperties;
+  const centeredPadding = paddingAroundCenteredText(padTop, padBottom);
+  const nativeTextBoxFieldCss = {
+    ...inputFieldCss,
+    paddingTop: scalingValue(centeredPadding.top, isEditor),
+    paddingBottom: scalingValue(centeredPadding.bottom, isEditor),
   } as React.CSSProperties;
 
   const resolvedButtonTextStyle: TextStyles = {
@@ -325,11 +422,13 @@ export function Form({ settings, isEditor, isEditMode, isPreviewMode, metadata, 
   };
   const statusTypographyCss = omitTextColors(textStylesToCss(resolvedStatusTextStyle, isEditor));
 
+  const resolvedPlaceholderColor = placeholderColor?.trim() ? placeholderColor : '#cccccc';
   const colorVars = buildColorVars(P, {
     inputColor,
     inputTextColor,
     inputBorderColor,
-    placeholderColor: placeholderColor?.trim() ? placeholderColor : '#cccccc',
+    placeholderColor: resolvedPlaceholderColor,
+    iconColor: iconColor?.trim() ? iconColor : resolvedPlaceholderColor,
     buttonColor,
     buttonTextColor,
     buttonBorderColor,
@@ -357,7 +456,11 @@ export function Form({ settings, isEditor, isEditMode, isPreviewMode, metadata, 
       const current = fieldValues[f.name] ?? '';
       if (current.trim().length > 0) continue;
       next = next ?? { ...fieldValues };
-      next[f.name] = 'Filled';
+      next[f.name] = f.type === 'date'
+        ? todayIso()
+        : f.type === 'select'
+          ? fieldOptions(f)[0]
+          : 'Filled';
     }
     return next ?? fieldValues;
   }, [fieldValues, isFilledPreview, visibleFields]);
@@ -416,6 +519,70 @@ export function Form({ settings, isEditor, isEditMode, isPreviewMode, metadata, 
     }
   };
 
+  const renderFieldControl = (field: FormFieldItem) => {
+    const value = displayValues[field.name] ?? '';
+    const common = {
+      name: field.name,
+      value,
+      onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) =>
+        handleFieldChange(field.name, e.target.value),
+      className: `${P}-input`,
+      style: NATIVE_TEXT_BOX_TYPES.includes(field.type) ? nativeTextBoxFieldCss : inputFieldCss,
+      'data-filled': isFilledPreview || value.trim().length > 0,
+    };
+    const required = field.isRequired ?? field.type === 'email';
+
+    const iconWrapStyle = { fontSize: inputFieldCss.fontSize, ['--' + P + '-icon-pad-right']: inputFieldCss.paddingRight } as React.CSSProperties;
+
+    switch (field.type) {
+      case 'select':
+        return (
+          <span className={`${P}-icon-wrap`} data-icon="chevron" style={iconWrapStyle}>
+            <select {...common} required={required} data-field-type="select">
+              <option value="" disabled>{field.placeholder}</option>
+              {fieldOptions(field).map((option, i) => (
+                <option key={i} value={option}>{option}</option>
+              ))}
+            </select>
+          </span>
+        );
+      case 'date':
+        return (
+          <span className={`${P}-icon-wrap`} data-icon="calendar" style={iconWrapStyle}>
+            <input
+              {...common}
+              type="date"
+              autoComplete="off"
+              required={required}
+              aria-label={field.label || field.placeholder || field.name}
+              data-field-type="date"
+            />
+          </span>
+        );
+      case 'textarea':
+        return (
+          <textarea
+            {...common}
+            autoComplete="off"
+            placeholder={field.placeholder}
+            style={{ ...inputFieldCss, height: textareaHeight, minHeight: textareaHeight }}
+            rows={textareaRows}
+            data-field-type="textarea"
+          />
+        );
+      default:
+        return (
+          <input
+            {...common}
+            type={field.type === 'phone' ? 'tel' : field.type === 'email' ? 'email' : 'text'}
+            autoComplete="off"
+            placeholder={field.placeholder}
+            required={required}
+          />
+        );
+    }
+  };
+
   return (
     <div className={`${P}-wrapper ${P}-type-${type} ${wrapperStateClasses}`.trim()} style={colorVars}>
       <style dangerouslySetInnerHTML={{ __html: getCSS(P) }} />
@@ -433,39 +600,20 @@ export function Form({ settings, isEditor, isEditMode, isPreviewMode, metadata, 
                   style={{ height: scalingValue(fieldsGap ?? 0, isEditor) }}
                 />
               )}
-              <div className={`${P}-field-group${showLabels ? ` ${P}-labeled` : ''}`}>
+              <div className={`${P}-field-group`}>
                 {showLabels && (
-                  <span className={`${P}-field-label`} style={labelTextCss ? { ...labelTextCss, lineHeight: labelTextCss.fontSize } : undefined}>
-                    {field.label || field.name}
-                  </span>
+                  <>
+                    <span className={`${P}-field-label`} style={labelTextCss ? { ...labelTextCss, lineHeight: labelTextCss.fontSize } : undefined}>
+                      {field.label || field.name}
+                    </span>
+                    <div
+                      data-controls={showControls ? 'labelGap' : undefined}
+                      className={showControls ? `${P}-control` : undefined}
+                      style={{ height: scalingValue(labelGap, isEditor) }}
+                    />
+                  </>
                 )}
-                {field.type === 'textarea' ? (
-                  <textarea
-                    name={field.name}
-                    autoComplete="off"
-                    value={displayValues[field.name] ?? ''}
-                    onChange={(e) => handleFieldChange(field.name, e.target.value)}
-                    placeholder={field.placeholder}
-                    className={`${P}-input`}
-                    style={{ ...inputFieldCss, height: textareaHeight, minHeight: textareaHeight }}
-                    rows={textareaRows}
-                    data-filled={isFilledPreview || ((displayValues[field.name] ?? '') as string).trim().length > 0}
-                    data-field-type="textarea"
-                  />
-                ) : (
-                  <input
-                    type={field.type === 'phone' ? 'tel' : field.type === 'email' ? 'email' : 'text'}
-                    name={field.name}
-                    autoComplete="off"
-                    value={displayValues[field.name] ?? ''}
-                    onChange={(e) => handleFieldChange(field.name, e.target.value)}
-                    placeholder={field.placeholder}
-                    required={field.isRequired ?? field.type === 'email'}
-                    className={`${P}-input`}
-                    style={inputFieldCss}
-                    data-filled={isFilledPreview || ((displayValues[field.name] ?? '') as string).trim().length > 0}
-                  />
-                )}
+                {renderFieldControl(field)}
               </div>
             </React.Fragment>
           ))}
@@ -535,7 +683,7 @@ export function Form({ settings, isEditor, isEditMode, isPreviewMode, metadata, 
   );
 }
 
-export type FormFieldType = 'text' | 'textarea' | 'phone' | 'email';
+export type FormFieldType = 'text' | 'textarea' | 'phone' | 'email' | 'date' | 'select';
 
 export type FormFieldItem = {
   name: string;
@@ -544,6 +692,7 @@ export type FormFieldItem = {
   label?: string;
   isRequired?: boolean;
   error?: string;
+  options?: string[];
 };
 
 type Padding = {
@@ -558,6 +707,7 @@ type ColorKeys =
   | 'inputTextColor'
   | 'inputBorderColor'
   | 'placeholderColor'
+  | 'iconColor'
   | 'buttonColor'
   | 'buttonTextColor'
   | 'buttonBorderColor'
@@ -576,6 +726,7 @@ type FormSettings = {
   buttonLabel?: string;
   gap?: number;
   fieldsGap?: number;
+  labelGap?: number;
   inputFontSettings?: { fontWeight: number; fontStyle: string };
   inputFontSize?: number;
   inputLineHeight?: number;
@@ -614,6 +765,7 @@ type FormSettings = {
   buttonTextColor: string;
   buttonBorderColor: string;
   placeholderColor: string;
+  iconColor?: string;
   labelTextColor: string;
   successColor: string;
   errorColor: string;
@@ -627,6 +779,7 @@ const COLOR_VAR_MAP: Record<ColorKeys, string> = {
   inputTextColor: 'input-text-color',
   inputBorderColor: 'input-border-color',
   placeholderColor: 'placeholder-color',
+  iconColor: 'icon-color',
   buttonColor: 'button-color',
   buttonTextColor: 'button-text-color',
   buttonBorderColor: 'button-border-color',

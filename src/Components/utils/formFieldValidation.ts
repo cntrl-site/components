@@ -1,6 +1,6 @@
 export type ValidatableFormField = {
   name: string;
-  type: 'text' | 'textarea' | 'phone' | 'email';
+  type: 'text' | 'textarea' | 'phone' | 'email' | 'date' | 'select';
 };
 
 const SIMPLE_EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
