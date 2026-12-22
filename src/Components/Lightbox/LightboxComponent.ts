@@ -31,8 +31,8 @@ export const LightboxComponent: Component = {
     content: [{ path: 'image.assetId', placeholderEnabled: true }],
     parameters: [
       { path: 'settings.thumbnailBlock.cover.assetId', placeholderEnabled: true },
-      { path: 'settings.controls.arrowsImgUrl' },
-      { path: 'settings.area.closeIconUrl' }
+      { path: 'settings.lightboxBlock.controls.arrowsImgUrl' },
+      { path: 'settings.lightboxBlock.area.closeIconUrl' }
     ]
   },
   schema: {
