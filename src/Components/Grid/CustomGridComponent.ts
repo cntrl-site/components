@@ -8,6 +8,17 @@ const neptuneSettings = GridComponent.schema.settings;
 
 const TEXT_BOX_WIDTH = 100;
 
+const MOBILE_WIDTH = 375;
+
+const layoutTextDefaults: Record<string, Record<string, number>> = {
+  m: {
+    titleFontSize: 25 / MOBILE_WIDTH,
+    titleLineHeight: 25 / MOBILE_WIDTH,
+    subtitleFontSize: 14 / MOBILE_WIDTH,
+    subtitleLineHeight: 16 / MOBILE_WIDTH,
+  },
+};
+
 function withoutDropped<T extends Record<string, unknown>>(values: T): T {
   return Object.fromEntries(Object.entries(values).filter(([key]) => !droppedKeys.has(key))) as T;
 }
@@ -80,7 +91,7 @@ function createSchema(gridType: CustomGridType): ComponentSchemaV1 {
       layoutDefaults: Object.fromEntries(
         Object.entries(neptuneSettings.layoutDefaults ?? {}).map(([layoutKey, values]) => [
           layoutKey,
-          { ...withoutDropped(values), textBoxWidth: TEXT_BOX_WIDTH },
+          { ...withoutDropped(values), textBoxWidth: TEXT_BOX_WIDTH, ...layoutTextDefaults[layoutKey] },
         ]),
       ),
       displayRules: (neptuneSettings.displayRules ?? [])
